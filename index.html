@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RoxNuma — Collect 3x More Client Reviews in 10 Seconds</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
+</head>
+<body class="bg-slate-50 text-slate-900 antialiased">
+
+  <!-- Navbar -->
+  <nav class="sticky top-0 z-30 bg-white/80 backdrop-blur border-b border-slate-200">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between">
+      <a href="index.html" class="flex items-center gap-2 font-bold text-xl tracking-tight text-slate-900">
+        <span class="w-8 h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center text-sm font-black">R</span>
+        RoxNuma
+      </a>
+      <div id="nav-actions" class="flex items-center gap-3">
+        <button onclick="openAuth('login')" class="text-sm font-medium text-slate-600 hover:text-slate-900 px-3 py-2">Log in</button>
+        <button onclick="openAuth('signup')" class="text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg shadow-sm transition">Start Free</button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Hero Section -->
+  <section class="max-w-5xl mx-auto px-4 pt-14 pb-16 text-center">
+    <span class="inline-block bg-indigo-50 text-indigo-700 text-xs font-semibold px-3 py-1 rounded-full border border-indigo-200 mb-5">
+      Built for Freelancers, Agencies &amp; Small Brands
+    </span>
+    <h1 class="text-4xl sm:text-5xl font-extrabold tracking-tight text-slate-900 leading-tight max-w-3xl mx-auto">
+      Collect <span class="text-indigo-600">3x More Client Reviews</span> Without Awkward Follow-Ups
+    </h1>
+    <p class="mt-5 text-base sm:text-lg text-slate-600 max-w-2xl mx-auto">
+      Most clients ignore blank review boxes. RoxNuma lets them tap quick praise chips to write a real review in 10 seconds — complete with <strong>Verified Result Badges</strong> you can embed anywhere.
+    </p>
+    <div class="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3">
+      <button id="hero-cta" onclick="openAuth('signup')" class="w-full sm:w-auto bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-7 py-3.5 rounded-xl shadow-md transition">
+        Build Your Free Review Wall →
+      </button>
+      <a href="#pricing" class="w-full sm:w-auto bg-white hover:bg-slate-100 text-slate-700 font-semibold px-7 py-3.5 rounded-xl border border-slate-300 transition">
+        See One-Time Pricing
+      </a>
+    </div>
+    <p class="mt-3 text-xs text-slate-500">No credit card required · Embed with 1 line of code</p>
+
+    <!-- Live Card Preview -->
+    <div class="mt-12 max-w-md mx-auto bg-white rounded-2xl shadow-lg border border-slate-200 p-6 text-left">
+      <div class="flex items-center justify-between gap-2 mb-3">
+        <span class="inline-flex items-center gap-1.5 bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold px-2.5 py-1 rounded-full">
+          ✓ Result: +42% Conversions
+        </span>
+        <span class="text-amber-400 text-sm tracking-wide">★★★★★</span>
+      </div>
+      <p class="text-slate-700 text-sm leading-relaxed">
+        "Super fast delivery and zero back-and-forth. Our new landing page started converting better within the very first week."
+      </p>
+      <div class="mt-4 pt-4 border-t border-slate-100 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-full bg-indigo-100 text-indigo-700 font-bold flex items-center justify-center text-sm">AM</div>
+          <div>
+            <p class="text-sm font-bold text-slate-900">Alex Morgan</p>
+            <p class="text-xs text-slate-500">Founder, PeakStudio</p>
+          </div>
+        </div>
+        <span class="text-xs font-medium text-indigo-600 bg-indigo-50 px-2 py-1 rounded-md">Verified Profile ↗</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3 USP Features -->
+  <section class="bg-white border-y border-slate-200 py-16">
+    <div class="max-w-5xl mx-auto px-4">
+      <h2 class="text-2xl sm:text-3xl font-bold text-center text-slate-900">Why teams switch to RoxNuma</h2>
+      <div class="mt-10 grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div class="p-6 rounded-2xl bg-slate-50 border border-slate-200">
+          <div class="text-2xl mb-3">⚡</div>
+          <h3 class="font-bold text-lg text-slate-900">No More "Blank Page" Drop-Off</h3>
+          <p class="mt-2 text-sm text-slate-600">Clients tap quick-praise chips (Fast Delivery, Great ROI, Easy Comms) to auto-draft an authentic review in 10 seconds.</p>
+        </div>
+        <div class="p-6 rounded-2xl bg-slate-50 border border-slate-200">
+          <div class="text-2xl mb-3">🛡️</div>
+          <h3 class="font-bold text-lg text-slate-900">Proof-of-Work Result Badges</h3>
+          <p class="mt-2 text-sm text-slate-600">Kill fake-review doubt. Highlight real outcomes like "+40% Sales" alongside a clickable link to your client's LinkedIn or website.</p>
+        </div>
+        <div class="p-6 rounded-2xl bg-slate-50 border border-slate-200">
+          <div class="text-2xl mb-3">💸</div>
+          <h3 class="font-bold text-lg text-slate-900">Zero Subscription Fatigue</h3>
+          <p class="mt-2 text-sm text-slate-600">Other review tools charge $29–$49 every single month just to remove their logo. Start free, or unlock everything with a single payment.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Pricing Section -->
+  <section id="pricing" class="max-w-4xl mx-auto px-4 py-16">
+    <h2 class="text-2xl sm:text-3xl font-bold text-center text-slate-900">Simple, founder-friendly pricing</h2>
+    <p class="text-center text-slate-600 mt-2 text-sm">Start free today. Upgrade once, keep it forever.</p>
+
+    <div class="mt-10 grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div class="bg-white p-7 rounded-2xl border border-slate-200 flex flex-col justify-between">
+        <div>
+          <h3 class="font-bold text-lg">Starter</h3>
+          <p class="text-4xl font-extrabold mt-2">$0 <span class="text-sm font-normal text-slate-500">/ forever</span></p>
+          <ul class="mt-6 space-y-2.5 text-sm text-slate-600">
+            <li>✓ 1 Review Space</li>
+            <li>✓ Up to 15 Client Reviews</li>
+            <li>✓ 10-Second Quick-Tap Form</li>
+            <li>✓ 1-Line Website Embed Wall</li>
+          </ul>
+        </div>
+        <button onclick="openAuth('signup')" class="mt-7 w-full py-3 rounded-xl border border-slate-300 font-semibold hover:bg-slate-50 transition">Get Started Free</button>
+      </div>
+
+      <div class="bg-slate-900 text-white p-7 rounded-2xl border border-slate-800 shadow-xl flex flex-col justify-between relative">
+        <span class="absolute -top-3 right-5 bg-emerald-500 text-slate-950 text-xs font-bold px-3 py-1 rounded-full">EARLY BIRD LTD</span>
+        <div>
+          <h3 class="font-bold text-lg">Pro Lifetime</h3>
+          <p class="text-4xl font-extrabold mt-2">$19 <span class="text-sm font-normal text-slate-400">/ one-time</span></p>
+          <ul class="mt-6 space-y-2.5 text-sm text-slate-300">
+            <li>✓ Unlimited Spaces &amp; Reviews</li>
+            <li>✓ Remove RoxNuma Branding</li>
+            <li>✓ Verified Result &amp; Social Badges</li>
+            <li>✓ All Future Pro Updates Included</li>
+          </ul>
+        </div>
+        <button onclick="openAuth('signup')" class="mt-7 w-full py-3 rounded-xl bg-indigo-500 hover:bg-indigo-400 text-white font-semibold transition">Claim Lifetime Deal</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="border-t border-slate-200 py-8 text-center text-xs text-slate-500">
+    © 2026 RoxNuma. Built to turn happy clients into your best sales team.
+  </footer>
+
+  <!-- Auth Modal -->
+  <div id="auth-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl relative">
+      <button onclick="closeAuth()" class="absolute top-4 right-4 text-slate-400 hover:text-slate-700 text-xl font-bold">&times;</button>
+      <h3 id="auth-title" class="text-xl font-bold text-slate-900">Create your free account</h3>
+      <p id="auth-subtitle" class="text-xs text-slate-500 mt-1">Start collecting client reviews in under 2 minutes.</p>
+
+      <form id="auth-form" class="mt-5 space-y-3.5">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Email</label>
+          <input id="auth-email" type="email" required placeholder="you@example.com" class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Password</label>
+          <input id="auth-password" type="password" required minlength="6" placeholder="Min. 6 characters" class="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div id="auth-msg" class="hidden text-xs p-2.5 rounded-lg"></div>
+        <button id="auth-submit" type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2.5 rounded-lg text-sm transition">
+          Create Free Account
+        </button>
+      </form>
+
+      <p class="mt-4 text-center text-xs text-slate-600">
+        <span id="auth-switch-text">Already have an account?</span>
+        <button id="auth-switch-btn" onclick="toggleAuthMode()" class="text-indigo-600 font-semibold hover:underline ml-1">Log in</button>
+      </p>
+    </div>
+  </div>
+
+  <script>
+    let authMode = 'signup';
+
+    // Check if user is already logged in
+    (async () => {
+      if (SUPABASE_URL.includes("YAHAN_APNA")) return;
+      const { data: { session } } = await supabaseClient.auth.getSession();
+      if (session) {
+        document.getElementById('nav-actions').innerHTML = `
+          <a href="dashboard.html" class="text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg shadow-sm">Open Dashboard →</a>
+        `;
+        const heroBtn = document.getElementById('hero-cta');
+        heroBtn.textContent = "Go to Your Dashboard →";
+        heroBtn.onclick = () => window.location.href = "dashboard.html";
+      }
+    })();
+
+    function openAuth(mode) {
+      authMode = mode;
+      updateAuthUI();
+      document.getElementById('auth-modal').classList.remove('hidden');
+      document.getElementById('auth-msg').classList.add('hidden');
+    }
+
+    function closeAuth() {
+      document.getElementById('auth-modal').classList.add('hidden');
+    }
+
+    function toggleAuthMode() {
+      authMode = authMode === 'signup' ? 'login' : 'signup';
+      updateAuthUI();
+    }
+
+    function updateAuthUI() {
+      const isSignup = authMode === 'signup';
+      document.getElementById('auth-title').textContent = isSignup ? 'Create your free account' : 'Welcome back';
+      document.getElementById('auth-subtitle').textContent = isSignup ? 'Start collecting client reviews in under 2 minutes.' : 'Log in to manage your RoxNuma review walls.';
+      document.getElementById('auth-submit').textContent = isSignup ? 'Create Free Account' : 'Log In';
+      document.getElementById('auth-switch-text').textContent = isSignup ? 'Already have an account?' : "Don't have an account?";
+      document.getElementById('auth-switch-btn').textContent = isSignup ? 'Log in' : 'Sign up free';
+    }
+
+    function showMsg(text, isError) {
+      const box = document.getElementById('auth-msg');
+      box.textContent = text;
+      box.className = `text-xs p-2.5 rounded-lg ${isError ? 'bg-red-50 text-red-700 border border-red-200' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'}`;
+    }
+
+    document.getElementById('auth-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (SUPABASE_URL.includes("YAHAN_APNA")) {
+        showMsg("Please paste your Supabase URL and Key inside config.js first!", true);
+        return;
+      }
+
+      const email = document.getElementById('auth-email').value.trim();
+      const password = document.getElementById('auth-password').value;
+      const btn = document.getElementById('auth-submit');
+      btn.disabled = true;
+      btn.textContent = "Please wait...";
+
+      try {
+        if (authMode === 'signup') {
+          const { data, error } = await supabaseClient.auth.signUp({ email, password });
+          if (error) throw error;
+          if (data.session) {
+            window.location.href = "dashboard.html";
+          } else {
+            showMsg("Account created! Check your inbox to confirm your email, then log in.", false);
+          }
+        } else {
+          const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
+          if (error) throw error;
+          window.location.href = "dashboard.html";
+        }
+      } catch (err) {
+        showMsg(err.message, true);
+      } finally {
+        btn.disabled = false;
+        updateAuthUI();
+      }
+    });
+  </script>
+</body>
+</html>
