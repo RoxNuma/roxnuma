@@ -1,0 +1,922 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Dashboard — RoxNuma</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
+
+  <style>
+    :root {
+      --bg: #F6F3EC;
+      --bg-elevated: #FFFFFF;
+      --bg-subtle: #EDE9DF;
+      --bg-glass: rgba(246, 243, 236, 0.84);
+      --ink: #141311;
+      --ink-2: #57534C;
+      --ink-3: #8C867B;
+      --border: rgba(20, 19, 17, 0.09);
+      --border-strong: rgba(20, 19, 17, 0.18);
+      --accent: #141311;
+      --accent-ink: #F6F3EC;
+      --badge-bg: rgba(16, 128, 92, 0.09);
+      --badge-ink: #0E6B4D;
+      --badge-border: rgba(16, 128, 92, 0.22);
+      --shadow-card: 0 1px 2px rgba(20, 19, 17, 0.04), 0 12px 32px -12px rgba(20, 19, 17, 0.08);
+      --code-bg: #181715;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0B0B0D;
+      --bg-elevated: #141418;
+      --bg-subtle: #1C1C22;
+      --bg-glass: rgba(11, 11, 13, 0.82);
+      --ink: #F5F4F0;
+      --ink-2: #A1A1AA;
+      --ink-3: #686873;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.18);
+      --accent: #F5F4F0;
+      --accent-ink: #0B0B0D;
+      --badge-bg: rgba(52, 211, 153, 0.1);
+      --badge-ink: #6EE7B7;
+      --badge-border: rgba(52, 211, 153, 0.22);
+      --shadow-card: 0 0 0 1px rgba(255,255,255,0.03), 0 16px 40px -16px rgba(0, 0, 0, 0.7);
+      --code-bg: #070709;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html, body {
+      width: 100%;
+      max-width: 100%;
+      margin: 0;
+      overflow-x: clip;
+      overscroll-behavior-x: none;
+      touch-action: pan-y;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg);
+      color: var(--ink);
+      transition: background-color 0.3s ease, color 0.3s ease;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .font-serif-accent { font-family: 'Instrument Serif', Georgia, serif; font-weight: 400; }
+    .font-mono-code { font-family: 'JetBrains Mono', monospace; }
+
+    .grain-overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 50;
+      opacity: 0.025;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+
+    .surface-card {
+      background-color: var(--bg-elevated);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-card);
+      transition: background-color 0.3s ease, border-color 0.2s ease;
+    }
+    .surface-subtle {
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border);
+      transition: background-color 0.3s ease, border-color 0.2s ease;
+    }
+    .glass-nav {
+      background-color: var(--bg-glass);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .text-ink-2 { color: var(--ink-2); }
+    .text-ink-3 { color: var(--ink-3); }
+    .border-hairline { border-color: var(--border); }
+
+    .btn-primary {
+      background-color: var(--accent);
+      color: var(--accent-ink);
+      transition: transform 0.15s ease, opacity 0.2s ease;
+    }
+    .btn-primary:hover { opacity: 0.9; }
+    .btn-primary:active { transform: scale(0.98); }
+
+    .btn-secondary {
+      background-color: var(--bg-elevated);
+      color: var(--ink);
+      border: 1px solid var(--border-strong);
+      transition: border-color 0.2s ease, opacity 0.2s ease;
+    }
+    .btn-secondary:hover { opacity: 0.85; }
+
+    .outcome-pill {
+      background-color: var(--badge-bg);
+      color: var(--badge-ink);
+      border: 1px solid var(--badge-border);
+    }
+
+    .approve-switch {
+      width: 38px;
+      height: 22px;
+      border-radius: 999px;
+      background-color: var(--border-strong);
+      position: relative;
+      transition: background-color 0.22s ease;
+      flex-shrink: 0;
+    }
+    .approve-switch.on { background-color: #10B981; }
+    .approve-switch::after {
+      content: '';
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #FFFFFF;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.22);
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .approve-switch.on::after { transform: translateX(16px); }
+
+    .filter-tab {
+      color: var(--ink-2);
+      transition: all 0.2s ease;
+    }
+    .filter-tab.active {
+      background-color: var(--bg-elevated);
+      color: var(--ink);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    }
+
+    .field-input {
+      width: 100%;
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border);
+      color: var(--ink);
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.2s ease, background-color 0.2s ease;
+    }
+    .field-input:focus {
+      border-color: var(--ink-3);
+      background-color: var(--bg-elevated);
+    }
+
+    /* Toast Notification */
+    #toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 60;
+      background-color: var(--accent);
+      color: var(--accent-ink);
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 500;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.22);
+      transition: all 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body class="min-h-screen relative">
+  <div class="grain-overlay" aria-hidden="true"></div>
+
+  <!-- Top Navigation -->
+  <header class="sticky top-0 z-40 glass-nav">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <a href="index.html" class="flex items-center gap-2 shrink-0">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none">
+            <rect x="2" y="2" width="9" height="9" rx="2.5" fill="currentColor"/>
+            <rect x="13" y="2" width="9" height="9" rx="4.5" fill="currentColor" opacity="0.35"/>
+            <rect x="2" y="13" width="9" height="9" rx="2.5" fill="currentColor" opacity="0.35"/>
+            <rect x="13" y="13" width="9" height="9" rx="2.5" fill="currentColor"/>
+          </svg>
+          <span class="font-semibold text-[15px] tracking-tight">RoxNuma</span>
+        </a>
+        <span class="text-ink-3 hidden sm:inline">/</span>
+        <span id="user-email-badge" class="text-xs text-ink-3 truncate hidden sm:inline max-w-[200px]">Loading...</span>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button onclick="openCreateSpaceModal()" class="btn-primary text-xs font-medium px-3.5 py-2 rounded-xl whitespace-nowrap">
+          + New Space
+        </button>
+
+        <button type="button" onclick="toggleTheme()" aria-label="Toggle theme" class="w-9 h-9 rounded-xl flex items-center justify-center surface-subtle hover:opacity-80 transition">
+          <svg id="icon-moon" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          <svg id="icon-sun" class="w-4 h-4 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+        </button>
+
+        <button onclick="logout()" class="btn-secondary text-xs font-medium px-3 py-2 rounded-xl">
+          Sign out
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 py-7 sm:py-10">
+
+    <!-- Loading Skeleton -->
+    <div id="loading-state" class="py-24 text-center">
+      <div class="w-7 h-7 border-2 border-current border-t-transparent rounded-full animate-spin mx-auto opacity-60"></div>
+      <p class="mt-3 text-sm text-ink-3">Loading your workspace...</p>
+    </div>
+
+    <!-- Empty State (0 Spaces Yet) -->
+    <section id="empty-state" class="hidden max-w-lg mx-auto py-12 text-center">
+      <div class="surface-card rounded-3xl p-8 sm:p-10">
+        <div class="w-12 h-12 rounded-2xl surface-subtle flex items-center justify-center mx-auto mb-5">
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+        </div>
+        <h1 class="text-2xl sm:text-3xl font-semibold tracking-tight">
+          Create your first <span class="font-serif-accent italic font-normal">Review Space</span>
+        </h1>
+        <p class="mt-2.5 text-sm text-ink-2 leading-relaxed">
+          A Space gives your brand or freelance business its own 10-second collection link and embeddable review wall.
+        </p>
+        <button onclick="openCreateSpaceModal()" class="btn-primary mt-7 w-full py-3.5 rounded-xl text-sm font-medium">
+          Create Space in 10 seconds →
+        </button>
+      </div>
+    </section>
+
+    <!-- Active Workspace (When user has 1+ Spaces) -->
+    <section id="workspace" class="hidden space-y-6">
+
+      <!-- Top Bar: Space Switcher + Quick Metrics -->
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div class="flex flex-wrap items-center gap-2.5 min-w-0">
+          <label for="space-select" class="text-xs font-medium text-ink-3 uppercase tracking-wider font-mono-code">Space</label>
+          <select id="space-select" onchange="selectSpace(this.value)" class="surface-card rounded-xl px-3.5 py-2 text-sm font-semibold outline-none cursor-pointer max-w-[260px] truncate" style="color: var(--ink);"></select>
+          <button onclick="openEditSpaceModal()" class="text-xs font-medium text-ink-2 hover:opacity-75 px-2.5 py-1.5 rounded-lg surface-subtle">
+            Settings
+          </button>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2.5 md:w-auto">
+          <div class="surface-card rounded-2xl px-4 py-2.5 text-center md:text-left">
+            <p class="text-[11px] text-ink-3 font-mono-code uppercase">Total</p>
+            <p id="stat-total" class="text-lg font-semibold leading-tight mt-0.5">0</p>
+          </div>
+          <div class="surface-card rounded-2xl px-4 py-2.5 text-center md:text-left">
+            <p class="text-[11px] text-ink-3 font-mono-code uppercase">Live</p>
+            <p id="stat-live" class="text-lg font-semibold leading-tight mt-0.5 text-emerald-600 dark:text-emerald-400">0</p>
+          </div>
+          <div class="surface-card rounded-2xl px-4 py-2.5 text-center md:text-left">
+            <p class="text-[11px] text-ink-3 font-mono-code uppercase">Rating</p>
+            <p id="stat-avg" class="text-lg font-semibold leading-tight mt-0.5">—</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2-Column Layout (md: so desktop mode on mobile gets clean 2-col view too) -->
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
+
+        <!-- LEFT COLUMN: Share Link + 1-Line Embed -->
+        <div class="md:col-span-5 space-y-5 min-w-0">
+
+          <!-- Magic Collection Link Card -->
+          <div class="surface-card rounded-3xl p-5 sm:p-6">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-mono-code text-[11px] uppercase tracking-wider text-ink-3">Step 1 · Collect</span>
+              <a id="open-collect-link" href="#" target="_blank" class="text-xs font-medium text-ink-2 hover:underline">Open form ↗</a>
+            </div>
+            <h2 class="mt-1.5 text-lg font-semibold tracking-tight">Your 10-second review link</h2>
+            <p class="mt-1 text-xs text-ink-2 leading-relaxed">
+              Send this to a happy client after delivery. They tap quick chips and submit in seconds.
+            </p>
+
+            <div class="mt-4 surface-subtle rounded-xl px-3.5 py-2.5 font-mono-code text-xs break-all select-all" id="collect-url-display"></div>
+
+            <div class="mt-3.5 grid grid-cols-2 gap-2">
+              <button onclick="copyCollectLink()" class="btn-primary py-2.5 px-3 rounded-xl text-xs font-medium">
+                Copy Link
+              </button>
+              <button onclick="copyClientMessage()" class="btn-secondary py-2.5 px-3 rounded-xl text-xs font-medium">
+                Copy Invite Msg
+              </button>
+            </div>
+          </div>
+
+          <!-- 1-Line Website Embed Card -->
+          <div class="surface-card rounded-3xl p-5 sm:p-6">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-mono-code text-[11px] uppercase tracking-wider text-ink-3">Step 2 · Embed</span>
+              <a id="open-wall-link" href="#" target="_blank" class="text-xs font-medium text-ink-2 hover:underline">Preview wall ↗</a>
+            </div>
+            <h2 class="mt-1.5 text-lg font-semibold tracking-tight">Embed on your website</h2>
+            <p class="mt-1 text-xs text-ink-2 leading-relaxed">
+              Paste this 1-line snippet into Shopify, Webflow, Framer, WordPress, or HTML.
+            </p>
+
+            <!-- Wall Theme Selector -->
+            <div class="mt-4 flex items-center justify-between gap-2">
+              <span class="text-xs font-medium text-ink-2">Wall theme</span>
+              <div class="inline-flex surface-subtle p-1 rounded-xl">
+                <button type="button" id="embed-light-btn" onclick="setEmbedTheme('light')" class="filter-tab active text-[11px] font-medium px-3 py-1 rounded-lg">Cream</button>
+                <button type="button" id="embed-dark-btn" onclick="setEmbedTheme('dark')" class="filter-tab text-[11px] font-medium px-3 py-1 rounded-lg">Dark</button>
+              </div>
+            </div>
+
+            <div class="mt-3 rounded-2xl p-3.5 overflow-hidden" style="background-color: var(--code-bg);">
+              <pre id="embed-code-display" class="font-mono-code text-[11px] text-neutral-300 whitespace-pre-wrap break-all leading-relaxed"></pre>
+            </div>
+
+            <button onclick="copyEmbedCode()" class="btn-primary mt-3.5 w-full py-2.5 rounded-xl text-xs font-medium">
+              Copy Embed Code
+            </button>
+          </div>
+
+        </div>
+
+        <!-- RIGHT COLUMN: Reviews Inbox & Approval Manager -->
+        <div class="md:col-span-7 min-w-0">
+          <div class="surface-card rounded-3xl p-5 sm:p-6">
+            <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-hairline">
+              <div>
+                <h2 class="text-lg font-semibold tracking-tight">Client Reviews</h2>
+                <p class="text-xs text-ink-3 mt-0.5">Toggle any review to instantly show or hide it on your live wall.</p>
+              </div>
+              <button onclick="openManualReviewModal()" class="btn-secondary text-xs font-medium px-3.5 py-2 rounded-xl whitespace-nowrap">
+                + Add Manually
+              </button>
+            </div>
+
+            <!-- Filter Bar -->
+            <div class="mt-4 flex items-center justify-between gap-2">
+              <div class="inline-flex surface-subtle p-1 rounded-xl">
+                <button type="button" onclick="setFilter('all')" id="filter-all" class="filter-tab active text-xs font-medium px-3 py-1.5 rounded-lg">All</button>
+                <button type="button" onclick="setFilter('live')" id="filter-live" class="filter-tab text-xs font-medium px-3 py-1.5 rounded-lg">Live</button>
+                <button type="button" onclick="setFilter('hidden')" id="filter-hidden" class="filter-tab text-xs font-medium px-3 py-1.5 rounded-lg">Hidden</button>
+              </div>
+              <button onclick="loadReviews()" class="text-xs text-ink-3 hover:opacity-75 font-medium px-2 py-1">
+                ↻ Refresh
+              </button>
+            </div>
+
+            <!-- Reviews List Container -->
+            <div id="reviews-list" class="mt-5 space-y-3.5"></div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL 1: Create Space -->
+  <div id="create-space-modal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4" onclick="if(event.target === this) closeModal('create-space-modal')">
+    <div class="surface-card rounded-3xl max-w-md w-full p-6 sm:p-7 relative">
+      <button onclick="closeModal('create-space-modal')" aria-label="Close" class="absolute top-4 right-4 text-ink-3 hover:opacity-75 p-1.5">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12" stroke-linecap="round"/></svg>
+      </button>
+
+      <h3 class="text-xl font-semibold tracking-tight">Create a Review Space</h3>
+      <p class="text-xs text-ink-2 mt-1">Name it after your brand, agency, or freelance name.</p>
+
+      <form id="create-space-form" class="mt-5 space-y-4">
+        <div>
+          <label class="block text-xs font-medium text-ink-2 mb-1.5">Brand / Business Name *</label>
+          <input id="new-space-name" type="text" required placeholder="e.g. Studio K or Alex Design" oninput="autoSlug(this.value)" class="field-input" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-ink-2 mb-1.5">Custom Link Slug *</label>
+          <div class="flex items-center gap-1.5">
+            <span class="text-xs font-mono-code text-ink-3 shrink-0">?space=</span>
+            <input id="new-space-slug" type="text" required pattern="[a-z0-9\-]+" placeholder="studio-k" class="field-input font-mono-code text-xs" />
+          </div>
+          <p class="text-[11px] text-ink-3 mt-1">Lowercase letters, numbers, and hyphens only.</p>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-ink-2 mb-1.5">Form Headline</label>
+          <input id="new-space-headline" type="text" value="Loved working together? Leave a quick 10-second review!" class="field-input" />
+        </div>
+        <div id="create-space-err" class="hidden text-xs p-3 rounded-xl bg-red-500/10 text-red-500 border border-red-500/20"></div>
+        <button id="create-space-btn" type="submit" class="btn-primary w-full py-3 rounded-xl text-sm font-medium">Create Space</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 2: Edit / Delete Space -->
+  <div id="edit-space-modal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4" onclick="if(event.target === this) closeModal('edit-space-modal')">
+    <div class="surface-card rounded-3xl max-w-md w-full p-6 sm:p-7 relative">
+      <button onclick="closeModal('edit-space-modal')" aria-label="Close" class="absolute top-4 right-4 text-ink-3 hover:opacity-75 p-1.5">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12" stroke-linecap="round"/></svg>
+      </button>
+
+      <h3 class="text-xl font-semibold tracking-tight">Space Settings</h3>
+      <form id="edit-space-form" class="mt-5 space-y-4">
+        <div>
+          <label class="block text-xs font-medium text-ink-2 mb-1.5">Business Name</label>
+          <input id="edit-space-name" type="text" required class="field-input" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-ink-2 mb-1.5">Review Form Headline</label>
+          <input id="edit-space-headline" type="text" required class="field-input" />
+        </div>
+        <button id="edit-space-btn" type="submit" class="btn-primary w-full py-3 rounded-xl text-sm font-medium">Save Changes</button>
+      </form>
+
+      <div class="mt-6 pt-4 border-t border-hairline flex items-center justify-between">
+        <span class="text-xs text-ink-3">Danger zone</span>
+        <button type="button" onclick="deleteCurrentSpace()" class="text-xs font-medium text-red-500 hover:underline">
+          Delete this space
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 3: Add Manual Review (Import from WhatsApp / Email / Upwork) -->
+  <div id="manual-review-modal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4" onclick="if(event.target === this) closeModal('manual-review-modal')">
+    <div class="surface-card rounded-3xl max-w-md w-full p-6 sm:p-7 relative max-h-[90vh] overflow-y-auto">
+      <button onclick="closeModal('manual-review-modal')" aria-label="Close" class="absolute top-4 right-4 text-ink-3 hover:opacity-75 p-1.5">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12" stroke-linecap="round"/></svg>
+      </button>
+
+      <h3 class="text-xl font-semibold tracking-tight">Import a Review</h3>
+      <p class="text-xs text-ink-2 mt-1">Already got praise on WhatsApp, Slack, or email? Add it directly to your wall.</p>
+
+      <form id="manual-review-form" class="mt-5 space-y-3.5">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-ink-2 mb-1">Client Name *</label>
+            <input id="mr-name" type="text" required placeholder="Alex Morgan" class="field-input" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-ink-2 mb-1">Role / Company</label>
+            <input id="mr-role" type="text" placeholder="Founder, Peak" class="field-input" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-ink-2 mb-1">Result Badge (USP)</label>
+            <input id="mr-badge" type="text" placeholder="+40% Sales" maxlength="32" class="field-input" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-ink-2 mb-1">Star Rating</label>
+            <select id="mr-rating" class="field-input">
+              <option value="5" selected>5 Stars (★★★★★)</option>
+              <option value="4">4 Stars (★★★★)</option>
+              <option value="3">3 Stars (★★★)</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-ink-2 mb-1">Client Profile Link (LinkedIn / X / Site)</label>
+          <input id="mr-social" type="url" placeholder="https://linkedin.com/in/..." class="field-input" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-ink-2 mb-1">Review Text *</label>
+          <textarea id="mr-text" rows="3" required placeholder="What did your client say?" class="field-input resize-none"></textarea>
+        </div>
+        <button id="mr-submit" type="submit" class="btn-primary w-full py-3 rounded-xl text-sm font-medium">Add to Wall</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast"></div>
+
+  <script>
+    let currentUser = null;
+    let spaces = [];
+    let activeSpace = null;
+    let reviews = [];
+    let currentFilter = 'all';
+    let embedTheme = 'light';
+
+    // 1. Theme Sync
+    function applyTheme(theme) {
+      document.documentElement.setAttribute('data-theme', theme);
+      localStorage.setItem('roxnuma_theme', theme);
+      document.getElementById('icon-moon').classList.toggle('hidden', theme === 'dark');
+      document.getElementById('icon-sun').classList.toggle('hidden', theme === 'light');
+    }
+    function toggleTheme() {
+      applyTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+    }
+    const savedTheme = localStorage.getItem('roxnuma_theme');
+    if (savedTheme) applyTheme(savedTheme);
+
+    // 2. Toast Helper
+    let toastTimer;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+    }
+
+    // 3. Modals
+    function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+    function openCreateSpaceModal() {
+      document.getElementById('create-space-form').reset();
+      document.getElementById('create-space-err').classList.add('hidden');
+      openModal('create-space-modal');
+    }
+    function openEditSpaceModal() {
+      if (!activeSpace) return;
+      document.getElementById('edit-space-name').value = activeSpace.name;
+      document.getElementById('edit-space-headline').value = activeSpace.headline || '';
+      openModal('edit-space-modal');
+    }
+    function openManualReviewModal() {
+      document.getElementById('manual-review-form').reset();
+      openModal('manual-review-modal');
+    }
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        ['create-space-modal', 'edit-space-modal', 'manual-review-modal'].forEach(closeModal);
+      }
+    });
+
+    // 4. Auth Guard & Init
+    (async () => {
+      if (typeof SUPABASE_URL === 'undefined' || SUPABASE_URL.includes("YAHAN_APNA")) {
+        alert("Supabase keys missing in config.js");
+        window.location.href = "index.html";
+        return;
+      }
+      const { data: { session } } = await supabaseClient.auth.getSession();
+      if (!session) {
+        window.location.href = "index.html";
+        return;
+      }
+      currentUser = session.user;
+      document.getElementById('user-email-badge').textContent = currentUser.email;
+      await loadSpaces();
+    })();
+
+    async function logout() {
+      await supabaseClient.auth.signOut();
+      window.location.href = "index.html";
+    }
+
+    // 5. Load Spaces
+    async function loadSpaces(preferId = null) {
+      const { data, error } = await supabaseClient
+        .from('spaces')
+        .select('*')
+        .eq('user_id', currentUser.id)
+        .order('created_at', { ascending: false });
+
+      document.getElementById('loading-state').classList.add('hidden');
+
+      if (error) {
+        showToast("Error loading spaces: " + error.message);
+        return;
+      }
+
+      spaces = data || [];
+      if (spaces.length === 0) {
+        document.getElementById('empty-state').classList.remove('hidden');
+        document.getElementById('workspace').classList.add('hidden');
+        return;
+      }
+
+      document.getElementById('empty-state').classList.add('hidden');
+      document.getElementById('workspace').classList.remove('hidden');
+
+      const select = document.getElementById('space-select');
+      select.innerHTML = spaces.map(s => `<option value="${s.id}">${escapeHtml(s.name)}</option>`).join('');
+
+      const targetId = preferId && spaces.some(s => s.id === preferId) ? preferId : spaces[0].id;
+      select.value = targetId;
+      await selectSpace(targetId);
+    }
+
+    async function selectSpace(spaceId) {
+      activeSpace = spaces.find(s => s.id === spaceId);
+      if (!activeSpace) return;
+      updateLinksUI();
+      await loadReviews();
+    }
+
+    function getBaseOrigin() {
+      return window.location.origin + window.location.pathname.replace(/dashboard\.html$/, '');
+    }
+
+    function updateLinksUI() {
+      const base = getBaseOrigin();
+      const collectUrl = `${base}collect.html?space=${encodeURIComponent(activeSpace.slug)}`;
+      const wallUrl = `${base}wall.html?space=${encodeURIComponent(activeSpace.slug)}&theme=${embedTheme}`;
+
+      document.getElementById('collect-url-display').textContent = collectUrl;
+      document.getElementById('open-collect-link').href = collectUrl;
+      document.getElementById('open-wall-link').href = wallUrl;
+
+      const iframeSnippet = `<iframe src="${wallUrl}" width="100%" height="560" frameborder="0" style="border:none;border-radius:16px;"></iframe>`;
+      document.getElementById('embed-code-display').textContent = iframeSnippet;
+    }
+
+    function setEmbedTheme(mode) {
+      embedTheme = mode;
+      document.getElementById('embed-light-btn').classList.toggle('active', mode === 'light');
+      document.getElementById('embed-dark-btn').classList.toggle('active', mode === 'dark');
+      updateLinksUI();
+    }
+
+    function copyCollectLink() {
+      const url = document.getElementById('collect-url-display').textContent;
+      navigator.clipboard.writeText(url).then(() => showToast("Collection link copied!"));
+    }
+
+    function copyClientMessage() {
+      const url = document.getElementById('collect-url-display').textContent;
+      const msg = `Hey! Really enjoyed working with you. If you have 10 seconds, could you drop a quick review for ${activeSpace.name} here? Just tap a couple tags—super fast:\n${url}`;
+      navigator.clipboard.writeText(msg).then(() => showToast("Ready-to-send client message copied!"));
+    }
+
+    function copyEmbedCode() {
+      const code = document.getElementById('embed-code-display').textContent;
+      navigator.clipboard.writeText(code).then(() => showToast("1-line embed code copied!"));
+    }
+
+    // 6. Auto-Slug & Create Space
+    function autoSlug(val) {
+      const slug = val.toLowerCase().trim()
+        .replace(/[^a-z0-9\s-]/g, '')
+        .replace(/\s+/g, '-')
+        .replace(/-+/g, '-')
+        .slice(0, 36);
+      document.getElementById('new-space-slug').value = slug;
+    }
+
+    document.getElementById('create-space-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const name = document.getElementById('new-space-name').value.trim();
+      const slug = document.getElementById('new-space-slug').value.trim().toLowerCase();
+      const headline = document.getElementById('new-space-headline').value.trim();
+      const errBox = document.getElementById('create-space-err');
+      const btn = document.getElementById('create-space-btn');
+
+      errBox.classList.add('hidden');
+      btn.disabled = true;
+      btn.textContent = "Creating...";
+
+      const { data, error } = await supabaseClient
+        .from('spaces')
+        .insert([{ user_id: currentUser.id, name, slug, headline }])
+        .select()
+        .single();
+
+      btn.disabled = false;
+      btn.textContent = "Create Space";
+
+      if (error) {
+        errBox.textContent = error.code === '23505'
+          ? "This link slug is already taken. Try adding a number or word."
+          : error.message;
+        errBox.classList.remove('hidden');
+        return;
+      }
+
+      closeModal('create-space-modal');
+      showToast("Space created!");
+      await loadSpaces(data.id);
+    });
+
+    // Edit Space
+    document.getElementById('edit-space-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const name = document.getElementById('edit-space-name').value.trim();
+      const headline = document.getElementById('edit-space-headline').value.trim();
+      const btn = document.getElementById('edit-space-btn');
+      btn.disabled = true;
+      btn.textContent = "Saving...";
+
+      const { error } = await supabaseClient
+        .from('spaces')
+        .update({ name, headline })
+        .eq('id', activeSpace.id);
+
+      btn.disabled = false;
+      btn.textContent = "Save Changes";
+
+      if (error) {
+        showToast("Error: " + error.message);
+        return;
+      }
+      closeModal('edit-space-modal');
+      showToast("Space updated!");
+      await loadSpaces(activeSpace.id);
+    });
+
+    async function deleteCurrentSpace() {
+      if (!activeSpace) return;
+      if (!confirm(`Delete "${activeSpace.name}" and all its reviews permanently?`)) return;
+      const { error } = await supabaseClient.from('spaces').delete().eq('id', activeSpace.id);
+      if (error) {
+        showToast("Error: " + error.message);
+        return;
+      }
+      closeModal('edit-space-modal');
+      showToast("Space deleted");
+      await loadSpaces();
+    }
+
+    // 7. Load, Filter, Approve, Delete Reviews
+    async function loadReviews() {
+      if (!activeSpace) return;
+      const { data, error } = await supabaseClient
+        .from('reviews')
+        .select('*')
+        .eq('space_id', activeSpace.id)
+        .order('created_at', { ascending: false });
+
+      if (error) {
+        showToast("Error loading reviews");
+        return;
+      }
+
+      reviews = data || [];
+      updateStats();
+      renderReviews();
+    }
+
+    function updateStats() {
+      const total = reviews.length;
+      const live = reviews.filter(r => r.is_approved).length;
+      const avg = total ? (reviews.reduce((sum, r) => sum + r.rating, 0) / total).toFixed(1) + '★' : '—';
+      document.getElementById('stat-total').textContent = total;
+      document.getElementById('stat-live').textContent = live;
+      document.getElementById('stat-avg').textContent = avg;
+    }
+
+    function setFilter(f) {
+      currentFilter = f;
+      ['all', 'live', 'hidden'].forEach(k => {
+        document.getElementById('filter-' + k).classList.toggle('active', k === f);
+      });
+      renderReviews();
+    }
+
+    function renderReviews() {
+      const list = document.getElementById('reviews-list');
+      const filtered = reviews.filter(r => {
+        if (currentFilter === 'live') return r.is_approved;
+        if (currentFilter === 'hidden') return !r.is_approved;
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        list.innerHTML = `
+          <div class="surface-subtle rounded-2xl p-8 text-center">
+            <p class="text-sm font-medium">No reviews here yet</p>
+            <p class="text-xs text-ink-3 mt-1 max-w-xs mx-auto">
+              ${reviews.length === 0
+                ? "Share your 10-second collection link with a client, or click '+ Add Manually' to import one."
+                : "No reviews match this filter."}
+            </p>
+          </div>
+        `;
+        return;
+      }
+
+      list.innerHTML = filtered.map(r => {
+        const initials = (r.client_name || '?').split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
+        const stars = '★'.repeat(r.rating) + '☆'.repeat(5 - r.rating);
+        const chipsHtml = (r.selected_chips && r.selected_chips.length)
+          ? `<div class="mt-3 flex flex-wrap gap-1.5">${r.selected_chips.map(c => `<span class="text-[11px] px-2 py-0.5 rounded-md surface-card text-ink-2">${escapeHtml(c)}</span>`).join('')}</div>`
+          : '';
+        const avatarHtml = r.client_photo_url
+          ? `<img src="${escapeHtml(r.client_photo_url)}" alt="" class="w-9 h-9 rounded-full object-cover shrink-0 border border-hairline" />`
+          : `<div class="w-9 h-9 rounded-full surface-card text-xs font-semibold flex items-center justify-center shrink-0">${escapeHtml(initials)}</div>`;
+
+        return `
+          <article class="surface-subtle rounded-2xl p-4 sm:p-5 transition-opacity ${r.is_approved ? '' : 'opacity-65'}">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-amber-500 text-xs tracking-wider">${stars}</span>
+                ${r.result_badge ? `<span class="outcome-pill text-[11px] font-semibold px-2.5 py-0.5 rounded-md">✓ ${escapeHtml(r.result_badge)}</span>` : ''}
+              </div>
+              <button type="button" onclick="toggleApprove('${r.id}', ${!r.is_approved})" class="flex items-center gap-2 text-xs font-medium text-ink-2">
+                <span>${r.is_approved ? 'Live' : 'Hidden'}</span>
+                <span class="approve-switch ${r.is_approved ? 'on' : ''}"></span>
+              </button>
+            </div>
+
+            <p class="text-sm leading-relaxed">"${escapeHtml(r.review_text)}"</p>
+            ${chipsHtml}
+
+            <div class="mt-4 pt-3.5 border-t border-hairline flex flex-wrap items-center justify-between gap-3">
+              <div class="flex items-center gap-2.5 min-w-0">
+                ${avatarHtml}
+                <div class="min-w-0">
+                  <p class="text-xs font-semibold truncate">${escapeHtml(r.client_name)}</p>
+                  <p class="text-[11px] text-ink-3 truncate">${escapeHtml(r.client_role || 'Verified Client')}</p>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-3 shrink-0">
+                ${r.client_social_url ? `<a href="${escapeHtml(r.client_social_url)}" target="_blank" rel="noopener" class="font-mono-code text-[11px] text-ink-2 hover:underline">Profile ↗</a>` : ''}
+                <button type="button" onclick="deleteReview('${r.id}')" class="text-xs text-red-500/80 hover:text-red-500 font-medium">Delete</button>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    async function toggleApprove(reviewId, newState) {
+      const idx = reviews.findIndex(r => r.id === reviewId);
+      if (idx !== -1) {
+        reviews[idx].is_approved = newState;
+        updateStats();
+        renderReviews();
+      }
+      const { error } = await supabaseClient
+        .from('reviews')
+        .update({ is_approved: newState })
+        .eq('id', reviewId);
+
+      if (error) {
+        showToast("Update failed");
+        await loadReviews();
+        return;
+      }
+      showToast(newState ? "Live on your embed wall" : "Hidden from wall");
+    }
+
+    async function deleteReview(reviewId) {
+      if (!confirm("Delete this review permanently?")) return;
+      const { error } = await supabaseClient.from('reviews').delete().eq('id', reviewId);
+      if (error) {
+        showToast("Delete failed");
+        return;
+      }
+      reviews = reviews.filter(r => r.id !== reviewId);
+      updateStats();
+      renderReviews();
+      showToast("Review deleted");
+    }
+
+    // 8. Manual Review Import
+    document.getElementById('manual-review-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!activeSpace) return;
+      const btn = document.getElementById('mr-submit');
+      btn.disabled = true;
+      btn.textContent = "Adding...";
+
+      const payload = {
+        space_id: activeSpace.id,
+        client_name: document.getElementById('mr-name').value.trim(),
+        client_role: document.getElementById('mr-role').value.trim() || null,
+        result_badge: document.getElementById('mr-badge').value.trim() || null,
+        rating: Number(document.getElementById('mr-rating').value),
+        client_social_url: document.getElementById('mr-social').value.trim() || null,
+        review_text: document.getElementById('mr-text').value.trim(),
+        is_approved: true
+      };
+
+      const { error } = await supabaseClient.from('reviews').insert([payload]);
+      btn.disabled = false;
+      btn.textContent = "Add to Wall";
+
+      if (error) {
+        showToast("Error: " + error.message);
+        return;
+      }
+      closeModal('manual-review-modal');
+      showToast("Review added to your wall!");
+      await loadReviews();
+    });
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+  </script>
+</body>
+  </html>
