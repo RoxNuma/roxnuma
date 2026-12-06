@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Wall of Proof — RoxNuma</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
+
+  <style>
+    :root {
+      --bg: #F6F3EC;
+      --bg-card: #FFFFFF;
+      --bg-chip: #F1EDE4;
+      --ink: #141311;
+      --ink-2: #57534C;
+      --ink-3: #8C867B;
+      --border: rgba(20, 19, 17, 0.09);
+      --badge-bg: rgba(16, 128, 92, 0.09);
+      --badge-ink: #0E6B4D;
+      --badge-border: rgba(16, 128, 92, 0.22);
+      --star-empty: #DDD8CE;
+      --shadow-card: 0 1px 2px rgba(20, 19, 17, 0.04), 0 10px 26px -12px rgba(20, 19, 17, 0.08);
+    }
+
+    [data-theme="dark"] {
+      --bg: #0B0B0D;
+      --bg-card: #141418;
+      --bg-chip: #1C1C22;
+      --ink: #F5F4F0;
+      --ink-2: #A1A1AA;
+      --ink-3: #686873;
+      --border: rgba(255, 255, 255, 0.08);
+      --badge-bg: rgba(52, 211, 153, 0.1);
+      --badge-ink: #6EE7B7;
+      --badge-border: rgba(52, 211, 153, 0.22);
+      --star-empty: #2E2E36;
+      --shadow-card: 0 0 0 1px rgba(255,255,255,0.03), 0 14px 34px -14px rgba(0, 0, 0, 0.65);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html, body {
+      width: 100%;
+      max-width: 100%;
+      margin: 0;
+      overflow-x: clip;
+      overscroll-behavior-x: none;
+      touch-action: pan-y;
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg);
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .font-serif-accent { font-family: 'Instrument Serif', Georgia, serif; font-weight: 400; }
+    .font-mono-code { font-family: 'JetBrains Mono', monospace; }
+
+    .wall-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-card);
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease;
+    }
+    .wall-card:hover { transform: translateY(-2px); }
+
+    .chip-pill { background-color: var(--bg-chip); color: var(--ink-2); }
+    .outcome-pill {
+      background-color: var(--badge-bg);
+      color: var(--badge-ink);
+      border: 1px solid var(--badge-border);
+    }
+    .text-ink-2 { color: var(--ink-2); }
+    .text-ink-3 { color: var(--ink-3); }
+    .border-hairline { border-color: var(--border); }
+
+    @keyframes cardIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .card-anim {
+      opacity: 0;
+      animation: cardIn 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen p-4 sm:p-6">
+
+  <div class="max-w-6xl mx-auto">
+
+    <!-- Loading -->
+    <div id="loading-state" class="py-20 text-center">
+      <div class="w-6 h-6 border-2 border-current border-t-transparent rounded-full animate-spin mx-auto opacity-50"></div>
+    </div>
+
+    <!-- Error / Not Found -->
+    <div id="not-found" class="hidden py-16 text-center">
+      <p class="text-sm font-medium">Review wall not found.</p>
+      <p class="text-xs text-ink-3 mt-1">Check the space slug in your embed URL.</p>
+    </div>
+
+    <!-- Wall Container -->
+    <div id="wall-root" class="hidden">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+        <div>
+          <h1 id="wall-title" class="text-xl sm:text-2xl font-semibold tracking-tight"></h1>
+          <div class="mt-1.5 flex items-center gap-2 text-xs text-ink-2">
+            <div id="wall-header-stars" class="flex items-center gap-0.5"></div>
+            <span id="wall-summary" class="font-medium"></span>
+          </div>
+        </div>
+
+        <a id="leave-review-btn" href="#" target="_top" class="text-xs font-medium px-3.5 py-2 rounded-xl border border-hairline hover:opacity-80 transition" style="background-color: var(--bg-card);">
+          + Leave a review
+        </a>
+      </div>
+
+      <div id="empty-wall" class="hidden wall-card rounded-2xl p-10 text-center">
+        <p class="text-sm font-semibold">No approved reviews yet</p>
+        <p class="text-xs text-ink-3 mt-1">Be the first to share a 10-second review.</p>
+        <a id="first-review-btn" href="#" target="_top" class="inline-block mt-4 text-xs font-semibold px-4 py-2.5 rounded-xl" style="background-color: var(--ink); color: var(--bg);">
+          Write the first review →
+        </a>
+      </div>
+
+      <div id="masonry-grid" class="columns-1 sm:columns-2 lg:columns-3 gap-4 space-y-4"></div>
+
+      <!-- Viral Brand Footer (auto-hidden for Pro spaces with hide_branding = true) -->
+      <div id="brand-footer" class="mt-8 pt-4 border-t border-hairline flex items-center justify-center">
+        <a href="index.html" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 text-[11px] text-ink-3 hover:opacity-80 transition">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none">
+            <rect x="2" y="2" width="9" height="9" rx="2.5" fill="currentColor"/>
+            <rect x="13" y="2" width="9" height="9" rx="4.5" fill="currentColor" opacity="0.35"/>
+            <rect x="2" y="13" width="9" height="9" rx="2.5" fill="currentColor" opacity="0.35"/>
+            <rect x="13" y="13" width="9" height="9" rx="2.5" fill="currentColor"/>
+          </svg>
+          <span>Verified reviews powered by <strong style="color: var(--ink);">RoxNuma</strong></span>
+        </a>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const slug = (params.get('space') || '').trim().toLowerCase();
+    const themeParam = (params.get('theme') || 'light').toLowerCase();
+    if (themeParam === 'dark') {
+      document.documentElement.setAttribute('data-theme', 'dark');
+    }
+    if (params.get('bg') === 'transparent') {
+      document.body.style.backgroundColor = 'transparent';
+    }
+
+    function renderDecimalStars(ratingVal, sizeClass = 'w-3.5 h-3.5') {
+      const r = Math.max(1, Math.min(5, Number(ratingVal) || 5));
+      let html = '';
+      for (let i = 1; i <= 5; i++) {
+        const fill = Math.max(0, Math.min(1, r - (i - 1))) * 100;
+        html += `
+          <span class="relative inline-block ${sizeClass} shrink-0">
+            <svg class="${sizeClass} fill-current" style="color: var(--star-empty);" viewBox="0 0 20 20"><path d="M10 15l-5.878 3.09 1.123-6.545L.489 6.91l6.572-.955L10 0l2.939 5.955 6.572.955-4.756 4.635 1.123 6.545z"/></svg>
+            <span class="absolute inset-0 overflow-hidden" style="width: ${fill.toFixed(1)}%;">
+              <svg class="${sizeClass} text-amber-500 fill-current max-w-none" viewBox="0 0 20 20"><path d="M10 15l-5.878 3.09 1.123-6.545L.489 6.91l6.572-.955L10 0l2.939 5.955 6.572.955-4.756 4.635 1.123 6.545z"/></svg>
+            </span>
+          </span>
+        `;
+      }
+      return html;
+    }
+
+    (async () => {
+      if (!slug || typeof SUPABASE_URL === 'undefined' || SUPABASE_URL.includes("YAHAN_APNA")) {
+        showNotFound();
+        return;
+      }
+
+      const { data: space, error: spaceErr } = await supabaseClient
+        .from('spaces')
+        .select('*')
+        .eq('slug', slug)
+        .maybeSingle();
+
+      if (spaceErr || !space) {
+        showNotFound();
+        return;
+      }
+
+      const { data: reviews } = await supabaseClient
+        .from('reviews')
+        .select('*')
+        .eq('space_id', space.id)
+        .eq('is_approved', true)
+        .order('created_at', { ascending: false });
+
+      document.getElementById('loading-state').classList.add('hidden');
+      document.getElementById('wall-root').classList.remove('hidden');
+
+      if (space.hide_branding) {
+        document.getElementById('brand-footer').classList.add('hidden');
+      }
+
+      document.title = `${space.name} Reviews — RoxNuma`;
+      document.getElementById('wall-title').textContent = `What clients say about ${space.name}`;
+
+      const collectHref = `collect.html?space=${encodeURIComponent(space.slug)}`;
+      document.getElementById('leave-review-btn').href = collectHref;
+      document.getElementById('first-review-btn').href = collectHref;
+
+      const list = reviews || [];
+      if (list.length === 0) {
+        document.getElementById('wall-header-stars').innerHTML = renderDecimalStars(5, 'w-3.5 h-3.5');
+        document.getElementById('wall-summary').textContent = "Waiting for first verified review";
+        document.getElementById('empty-wall').classList.remove('hidden');
+        return;
+      }
+
+      const avgNum = list.reduce((s, r) => s + Number(r.rating), 0) / list.length;
+      document.getElementById('wall-header-stars').innerHTML = renderDecimalStars(avgNum, 'w-3.5 h-3.5');
+      document.getElementById('wall-summary').textContent = `${avgNum.toFixed(1)} average from ${list.length} verified ${list.length === 1 ? 'review' : 'reviews'}`;
+
+      const grid = document.getElementById('masonry-grid');
+      grid.innerHTML = list.map((r, idx) => {
+        const starsSvg = renderDecimalStars(r.rating, 'w-3.5 h-3.5');
+        const ratingText = Number(r.rating).toFixed(1);
+        const initials = (r.client_name || '?').split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
+        const avatar = r.client_photo_url
+          ? `<img src="${escapeHtml(r.client_photo_url)}" alt="${escapeHtml(r.client_name)}" class="w-9 h-9 rounded-full object-cover shrink-0 border border-hairline" />`
+          : `<div class="w-9 h-9 rounded-full chip-pill text-xs font-semibold flex items-center justify-center shrink-0">${escapeHtml(initials)}</div>`;
+
+        const chips = (r.selected_chips && r.selected_chips.length)
+          ? `<div class="mt-3.5 flex flex-wrap gap-1.5">${r.selected_chips.slice(0, 3).map(c => `<span class="chip-pill text-[11px] font-medium px-2 py-0.5 rounded-md">${escapeHtml(c)}</span>`).join('')}</div>`
+          : '';
+
+        const socialLabel = getSocialLabel(r.client_social_url);
+
+        return `
+          <article class="wall-card card-anim break-inside-avoid rounded-2xl p-5" style="animation-delay: ${Math.min(idx * 55, 450)}ms">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              ${r.result_badge ? `<span class="outcome-pill text-[11px] font-semibold px-2.5 py-0.5 rounded-md">✓ ${escapeHtml(r.result_badge)}</span>` : '<span></span>'}
+              <div class="flex items-center gap-1">
+                <div class="flex items-center gap-0.5">${starsSvg}</div>
+                <span class="font-mono-code text-[11px] font-semibold text-ink-2 ml-0.5">${ratingText}</span>
+              </div>
+            </div>
+
+            <p class="text-[14px] leading-relaxed">"${escapeHtml(r.review_text)}"</p>
+            ${chips}
+
+            <div class="mt-4 pt-3.5 border-t border-hairline flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5 min-w-0">
+                ${avatar}
+                <div class="min-w-0">
+                  <p class="text-xs font-semibold truncate">${escapeHtml(r.client_name)}</p>
+                  <p class="text-[11px] text-ink-3 truncate">${escapeHtml(r.client_role || 'Verified Client')}</p>
+                </div>
+              </div>
+              ${r.client_social_url ? `<a href="${escapeHtml(r.client_social_url)}" target="_blank" rel="noopener noreferrer" class="font-mono-code text-[11px] text-ink-3 hover:underline shrink-0">${socialLabel} ↗</a>` : ''}
+            </div>
+          </article>
+        `;
+      }).join('');
+    })();
+
+    function showNotFound() {
+      document.getElementById('loading-state').classList.add('hidden');
+      document.getElementById('not-found').classList.remove('hidden');
+    }
+
+    function getSocialLabel(url) {
+      if (!url) return '';
+      const lower = url.toLowerCase();
+      if (lower.includes('linkedin.com')) return 'LinkedIn';
+      if (lower.includes('x.com') || lower.includes('twitter.com')) return 'X';
+      if (lower.includes('instagram.com')) return 'Instagram';
+      if (lower.includes('github.com')) return 'GitHub';
+      return 'Verified';
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+  </script>
+</body>
+</html>
