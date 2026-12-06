@@ -2,7 +2,7 @@
 <html lang="en" class="scroll-smooth" data-theme="light">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>RoxNuma — Turn client work into undeniable proof</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -16,7 +16,7 @@
       --bg: #F6F3EC;
       --bg-elevated: #FFFFFF;
       --bg-subtle: #EDE9DF;
-      --bg-glass: rgba(246, 243, 236, 0.78);
+      --bg-glass: rgba(246, 243, 236, 0.82);
       --ink: #141311;
       --ink-2: #57534C;
       --ink-3: #8C867B;
@@ -29,8 +29,8 @@
       --badge-border: rgba(16, 128, 92, 0.22);
       --shadow-card: 0 1px 2px rgba(20, 19, 17, 0.04), 0 12px 32px -12px rgba(20, 19, 17, 0.09);
       --shadow-float: 0 20px 50px -18px rgba(20, 19, 17, 0.16);
-      --glow-1: rgba(217, 160, 91, 0.14);
-      --glow-2: rgba(16, 128, 92, 0.08);
+      --glow-1: rgba(217, 160, 91, 0.15);
+      --glow-2: rgba(16, 128, 92, 0.09);
       --code-bg: #181715;
     }
 
@@ -38,7 +38,7 @@
       --bg: #0B0B0D;
       --bg-elevated: #141418;
       --bg-subtle: #1C1C22;
-      --bg-glass: rgba(11, 11, 13, 0.76);
+      --bg-glass: rgba(11, 11, 13, 0.80);
       --ink: #F5F4F0;
       --ink-2: #A1A1AA;
       --ink-3: #686873;
@@ -56,14 +56,30 @@
       --code-bg: #070709;
     }
 
-    * { box-sizing: border-box; }
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      width: 100%;
+      max-width: 100%;
+      overflow-x: clip;
+      overscroll-behavior-x: none;
+      touch-action: pan-y;
+      -webkit-text-size-adjust: 100%;
+    }
 
     body {
+      width: 100%;
+      max-width: 100%;
+      margin: 0;
       font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
       background-color: var(--bg);
       color: var(--ink);
       transition: background-color 0.35s ease, color 0.35s ease;
-      overflow-x: hidden;
+      overflow-x: clip;
+      overscroll-behavior-x: none;
+      touch-action: pan-y;
       -webkit-font-smoothing: antialiased;
     }
 
@@ -79,25 +95,35 @@
     .grain-overlay {
       position: fixed;
       inset: 0;
+      width: 100%;
+      height: 100%;
       pointer-events: none;
       z-index: 50;
       opacity: 0.028;
       background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
     }
 
-    /* Soft Ambient Horizon Glow */
+    /* Soft Ambient Horizon Glow (strictly clipped inside viewport) */
+    .ambient-glow-wrap {
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: 520px;
+      width: 100%;
+      overflow: hidden;
+      pointer-events: none;
+      z-index: 0;
+    }
     .ambient-glow {
       position: absolute;
       top: -120px;
       left: 50%;
       transform: translateX(-50%);
-      width: min(920px, 120vw);
-      height: 460px;
+      width: 100%;
+      max-width: 1080px;
+      height: 480px;
       background:
         radial-gradient(ellipse 60% 55% at 35% 40%, var(--glow-1), transparent 70%),
         radial-gradient(ellipse 50% 50% at 70% 50%, var(--glow-2), transparent 70%);
-      pointer-events: none;
-      z-index: 0;
     }
 
     /* Theme Surfaces */
@@ -171,20 +197,27 @@
       transform: translateY(-1px);
     }
 
-    /* Infinite Seamless Marquee */
+    /* Infinite Seamless Marquee (Locked to vertical touch, zero horizontal page drag) */
     .marquee-mask {
-      mask-image: linear-gradient(to right, transparent, black 8%, black 92%, transparent);
-      -webkit-mask-image: linear-gradient(to right, transparent, black 8%, black 92%, transparent);
+      width: 100%;
+      max-width: 100%;
+      overflow: hidden;
+      touch-action: pan-y;
+      mask-image: linear-gradient(to right, transparent, black 6%, black 94%, transparent);
+      -webkit-mask-image: linear-gradient(to right, transparent, black 6%, black 94%, transparent);
     }
     .marquee-track {
       display: flex;
       gap: 16px;
       width: max-content;
-      animation: marquee-scroll 44s linear infinite;
+      animation: marquee-scroll 46s linear infinite;
       will-change: transform;
+      touch-action: pan-y;
     }
-    .marquee-track:hover {
-      animation-play-state: paused;
+    @media (hover: hover) {
+      .marquee-track:hover {
+        animation-play-state: paused;
+      }
     }
     @keyframes marquee-scroll {
       0% { transform: translateX(0); }
@@ -257,300 +290,305 @@
 <body class="relative min-h-screen">
 
   <div class="grain-overlay" aria-hidden="true"></div>
-  <div class="ambient-glow" aria-hidden="true"></div>
 
-  <!-- Floating Pill Header -->
-  <div class="sticky top-3 z-40 px-4">
-    <header class="glass-nav max-w-4xl mx-auto rounded-2xl px-4 sm:px-5 h-14 flex items-center justify-between shadow-sm">
-      <a href="index.html" class="flex items-center gap-2.5 group">
-        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none">
-          <rect x="2" y="2" width="9" height="9" rx="2.5" fill="currentColor"/>
-          <rect x="13" y="2" width="9" height="9" rx="4.5" fill="currentColor" opacity="0.35"/>
-          <rect x="2" y="13" width="9" height="9" rx="2.5" fill="currentColor" opacity="0.35"/>
-          <rect x="13" y="13" width="9" height="9" rx="2.5" fill="currentColor"/>
-        </svg>
-        <span class="font-semibold text-[15px] tracking-tight">RoxNuma</span>
-      </a>
+  <!-- Hard Viewport Lock Wrapper -->
+  <div class="relative w-full max-w-full overflow-x-clip">
+    <div class="ambient-glow-wrap" aria-hidden="true">
+      <div class="ambient-glow"></div>
+    </div>
 
-      <nav class="hidden md:flex items-center gap-6 text-[13px] font-medium text-ink-2">
-        <a href="#sandbox" class="hover:opacity-70 transition">Try it</a>
-        <a href="#features" class="hover:opacity-70 transition">Features</a>
-        <a href="#pricing" class="hover:opacity-70 transition">Pricing</a>
-      </nav>
+    <!-- Floating Pill Header -->
+    <div class="sticky top-3 z-40 px-4 sm:px-6 lg:px-8">
+      <header class="glass-nav max-w-5xl mx-auto rounded-2xl px-4 sm:px-6 h-14 flex items-center justify-between shadow-sm">
+        <a href="index.html" class="flex items-center gap-2.5 shrink-0">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none">
+            <rect x="2" y="2" width="9" height="9" rx="2.5" fill="currentColor"/>
+            <rect x="13" y="2" width="9" height="9" rx="4.5" fill="currentColor" opacity="0.35"/>
+            <rect x="2" y="13" width="9" height="9" rx="2.5" fill="currentColor" opacity="0.35"/>
+            <rect x="13" y="13" width="9" height="9" rx="2.5" fill="currentColor"/>
+          </svg>
+          <span class="font-semibold text-[15px] tracking-tight">RoxNuma</span>
+        </a>
 
-      <div class="flex items-center gap-2">
-        <!-- Cream Light / Obsidian Dark Mode Switcher -->
-        <button id="theme-toggle" type="button" onclick="toggleTheme()" aria-label="Toggle dark mode" class="w-9 h-9 rounded-xl flex items-center justify-center surface-subtle hover:opacity-80 transition">
-          <svg id="icon-moon" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
-          <svg id="icon-sun" class="w-4 h-4 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+        <nav class="hidden md:flex items-center gap-7 text-[13px] font-medium text-ink-2">
+          <a href="#sandbox" class="hover:opacity-70 transition">Try it</a>
+          <a href="#features" class="hover:opacity-70 transition">Features</a>
+          <a href="#pricing" class="hover:opacity-70 transition">Pricing</a>
+        </nav>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <!-- Cream Light / Obsidian Dark Mode Switcher -->
+          <button id="theme-toggle" type="button" onclick="toggleTheme()" aria-label="Toggle dark mode" class="w-9 h-9 rounded-xl flex items-center justify-center surface-subtle hover:opacity-80 transition">
+            <svg id="icon-moon" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+            <svg id="icon-sun" class="w-4 h-4 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          </button>
+
+          <div id="nav-actions" class="flex items-center gap-1.5">
+            <button onclick="openAuth('login')" class="hidden sm:inline-block text-[13px] font-medium text-ink-2 hover:opacity-75 px-3 py-1.5 transition">Sign in</button>
+            <button onclick="openAuth('signup')" class="btn-primary text-[13px] font-medium px-3.5 py-2 rounded-xl whitespace-nowrap">Start free</button>
+          </div>
+        </div>
+      </header>
+    </div>
+
+    <!-- Hero Section -->
+    <section class="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 pt-14 sm:pt-20 lg:pt-28 pb-10 sm:pb-14 text-center">
+      <div class="hero-enter inline-flex items-center gap-2 surface-card rounded-full px-3.5 py-1.5 text-xs font-medium text-ink-2 mb-6 sm:mb-7">
+        <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0"></span>
+        <span>Tap-to-draft reviews · One-time pricing</span>
+      </div>
+
+      <h1 class="hero-enter delay-1 text-[38px] sm:text-[58px] lg:text-[72px] font-semibold leading-[1.04] tracking-[-0.04em]">
+        Real client proof, collected in <span class="font-serif-accent italic font-normal text-[44px] sm:text-[66px] lg:text-[82px] tracking-normal">ten seconds.</span>
+      </h1>
+
+      <p class="hero-enter delay-2 mt-5 sm:mt-6 text-[15px] sm:text-[18px] leading-relaxed text-ink-2 max-w-xl mx-auto">
+        Stop sending clients blank review boxes they ignore. Send one guided link, attach a real outcome badge, and embed your wall anywhere.
+      </p>
+
+      <div class="hero-enter delay-3 mt-8 sm:mt-9 flex flex-col sm:flex-row items-center justify-center gap-3">
+        <button id="hero-cta" onclick="openAuth('signup')" class="btn-primary w-full sm:w-auto px-7 py-3.5 rounded-xl text-[15px] font-medium flex items-center justify-center gap-2">
+          <span>Create your free wall</span>
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
         </button>
+        <a href="#sandbox" class="btn-secondary w-full sm:w-auto px-6 py-3.5 rounded-xl text-[15px] font-medium">
+          Test the 10s form
+        </a>
+      </div>
+    </section>
 
-        <div id="nav-actions" class="flex items-center gap-1.5">
-          <button onclick="openAuth('login')" class="hidden sm:inline-block text-[13px] font-medium text-ink-2 hover:opacity-75 px-3 py-1.5 transition">Sign in</button>
-          <button onclick="openAuth('signup')" class="btn-primary text-[13px] font-medium px-3.5 py-2 rounded-xl">Start free</button>
+    <!-- Live Gliding Marquee of Real-Looking Embedded Review Cards -->
+    <section class="relative z-10 w-full max-w-[1440px] mx-auto py-6 sm:py-12 overflow-hidden">
+      <div class="marquee-mask">
+        <div class="marquee-track" id="marquee-track">
+          <!-- Cards injected cleanly via JS and duplicated for seamless loop -->
         </div>
       </div>
-    </header>
-  </div>
+    </section>
 
-  <!-- Hero Section -->
-  <section class="relative z-10 max-w-4xl mx-auto px-5 pt-16 sm:pt-24 pb-12 text-center">
-    <div class="hero-enter inline-flex items-center gap-2 surface-card rounded-full px-3.5 py-1.5 text-xs font-medium text-ink-2 mb-7">
-      <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-      <span>Tap-to-draft reviews · One-time pricing</span>
-    </div>
-
-    <h1 class="hero-enter delay-1 text-[42px] sm:text-[68px] font-semibold leading-[1.03] tracking-[-0.04em]">
-      Real client proof, collected in <span class="font-serif-accent italic font-normal text-[48px] sm:text-[76px] tracking-normal">ten seconds.</span>
-    </h1>
-
-    <p class="hero-enter delay-2 mt-6 text-[16px] sm:text-[18px] leading-relaxed text-ink-2 max-w-xl mx-auto">
-      Stop sending clients blank review boxes they ignore. Send one guided link, attach a real outcome badge, and embed your wall anywhere.
-    </p>
-
-    <div class="hero-enter delay-3 mt-9 flex flex-col sm:flex-row items-center justify-center gap-3">
-      <button id="hero-cta" onclick="openAuth('signup')" class="btn-primary w-full sm:w-auto px-7 py-3.5 rounded-xl text-[15px] font-medium flex items-center justify-center gap-2">
-        <span>Create your free wall</span>
-        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
-      </button>
-      <a href="#sandbox" class="btn-secondary w-full sm:w-auto px-6 py-3.5 rounded-xl text-[15px] font-medium">
-        Test the 10s form
-      </a>
-    </div>
-  </section>
-
-  <!-- Live Gliding Marquee of Real-Looking Embedded Review Cards -->
-  <section class="relative z-10 py-8 sm:py-12 overflow-hidden">
-    <div class="marquee-mask">
-      <div class="marquee-track" id="marquee-track">
-        <!-- Cards injected cleanly via JS and duplicated for seamless loop -->
-      </div>
-    </div>
-  </section>
-
-  <!-- Interactive Live Studio Sandbox -->
-  <section id="sandbox" class="relative z-10 max-w-5xl mx-auto px-5 py-16 sm:py-24">
-    <div class="reveal flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
-      <div>
-        <h2 class="text-3xl sm:text-[42px] font-semibold tracking-[-0.035em] leading-[1.08]">
-          Feel the difference <span class="font-serif-accent italic font-normal">yourself.</span>
-        </h2>
-        <p class="mt-2.5 text-[15px] text-ink-2 max-w-md">
-          Tap a few tags below—this is the exact 10-second flow your clients get when you share your RoxNuma link.
-        </p>
-      </div>
-      <div class="flex items-center gap-2 text-xs text-ink-3 font-mono-code">
-        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-        <span>Interactive preview</span>
-      </div>
-    </div>
-
-    <div class="reveal surface-card rounded-3xl p-5 sm:p-8 lg:p-10">
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
-
-        <!-- Left: Client 10-Second Form -->
-        <div class="lg:col-span-6 space-y-6">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-medium text-ink-3">1. Client taps tags</span>
-            <div id="star-picker" class="flex items-center gap-1">
-              <button type="button" data-v="1" class="star-item text-amber-500 p-0.5"><svg class="w-5 h-5 fill-current" viewBox="0 0 20 20"><path d="M10 15l-5.878 3.09 1.123-6.545L.489 6.91l6.572-.955L10 0l2.939 5.955 6.572.955-4.756 4.635 1.123 6.545z"/></svg></button>
-              <button type="button" data-v="2" class="star-item text-amber-500 p-0.5"><svg class="w-5 h-5 fill-current" viewBox="0 0 20 20"><path d="M10 15l-5.878 3.09 1.123-6.545L.489 6.91l6.572-.955L10 0l2.939 5.955 6.572.955-4.756 4.635 1.123 6.545z"/></svg></button>
-              <button type="button" data-v="3" class="star-item text-amber-500 p-0.5"><svg class="w-5 h-5 fill-current" viewBox="0 0 20 20"><path d="M10 15l-5.878 3.09 1.123-6.545L.489 6.91l6.572-.955L10 0l2.939 5.955 6.572.955-4.756 4.635 1.123 6.545z"/></svg></button>
-              <button type="button" data-v="4" class="star-item text-amber-500 p-0.5"><svg class="w-5 h-5 fill-current" viewBox="0 0 20 20"><path d="M10 15l-5.878 3.09 1.123-6.545L.489 6.91l6.572-.955L10 0l2.939 5.955 6.572.955-4.756 4.635 1.123 6.545z"/></svg></button>
-              <button type="button" data-v="5" class="star-item text-amber-500 p-0.5"><svg class="w-5 h-5 fill-current" viewBox="0 0 20 20"><path d="M10 15l-5.878 3.09 1.123-6.545L.489 6.91l6.572-.955L10 0l2.939 5.955 6.572.955-4.756 4.635 1.123 6.545z"/></svg></button>
-            </div>
-          </div>
-
-          <div class="flex flex-wrap gap-2">
-            <button type="button" data-phrase="Delivered 3 days ahead of our launch window." class="tap-chip active text-[13px] font-medium px-3.5 py-2 rounded-xl">Fast delivery</button>
-            <button type="button" data-phrase="Zero micromanaging—they just got what we wanted." class="tap-chip active text-[13px] font-medium px-3.5 py-2 rounded-xl">Zero friction</button>
-            <button type="button" data-phrase="Our landing page conversions jumped the very first week." class="tap-chip text-[13px] font-medium px-3.5 py-2 rounded-xl">Higher conversions</button>
-            <button type="button" data-phrase="Already booked them for our next release." class="tap-chip text-[13px] font-medium px-3.5 py-2 rounded-xl">Would rehire</button>
-          </div>
-
-          <div>
-            <label for="sandbox-metric" class="block text-xs font-medium text-ink-3 mb-2">2. Verified result badge (optional)</label>
-            <div class="flex gap-2">
-              <input id="sandbox-metric" type="text" value="+44% Checkout Lift" maxlength="28" class="w-full px-3.5 py-2.5 rounded-xl text-sm surface-subtle focus:outline-none" style="color: var(--ink);" />
-              <button type="button" onclick="simulatePublish()" class="btn-primary shrink-0 px-4 py-2.5 rounded-xl text-xs font-medium">
-                Preview live
-              </button>
-            </div>
-          </div>
+    <!-- Interactive Live Studio Sandbox -->
+    <section id="sandbox" class="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-20 lg:py-24">
+      <div class="reveal flex flex-col md:flex-row md:items-end justify-between gap-4 mb-7 sm:mb-9">
+        <div>
+          <h2 class="text-[28px] sm:text-[40px] lg:text-[44px] font-semibold tracking-[-0.035em] leading-[1.08]">
+            Feel the difference <span class="font-serif-accent italic font-normal">yourself.</span>
+          </h2>
+          <p class="mt-2.5 text-[15px] sm:text-base text-ink-2 max-w-md">
+            Tap a few tags below—this is the exact 10-second flow your clients get when you share your RoxNuma link.
+          </p>
         </div>
+        <div class="flex items-center gap-2 text-xs text-ink-3 font-mono-code">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+          <span>Interactive preview</span>
+        </div>
+      </div>
 
-        <!-- Right: Live Published Card + Instant Approve Toggle -->
-        <div class="lg:col-span-6">
-          <div id="live-preview-card" class="surface-subtle rounded-2xl p-6 relative overflow-hidden">
-            <div class="flex items-center justify-between gap-2 mb-4">
-              <span id="live-badge" class="outcome-pill inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-lg">
-                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
-                <span id="live-badge-text">+44% Checkout Lift</span>
-              </span>
-              <div id="live-stars" class="flex items-center gap-0.5 text-amber-500"></div>
+      <div class="reveal surface-card rounded-3xl p-5 sm:p-8 lg:p-11">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+
+          <!-- Left: Client 10-Second Form -->
+          <div class="lg:col-span-6 min-w-0 space-y-6">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-medium text-ink-3">1. Client taps tags</span>
+              <div id="star-picker" class="flex items-center gap-1">
+                <button type="button" data-v="1" class="star-item text-amber-500 p-0.5"><svg class="w-5 h-5 fill-current" viewBox="0 0 20 20"><path d="M10 15l-5.878 3.09 1.123-6.545L.489 6.91l6.572-.955L10 0l2.939 5.955 6.572.955-4.756 4.635 1.123 6.545z"/></svg></button>
+                <button type="button" data-v="2" class="star-item text-amber-500 p-0.5"><svg class="w-5 h-5 fill-current" viewBox="0 0 20 20"><path d="M10 15l-5.878 3.09 1.123-6.545L.489 6.91l6.572-.955L10 0l2.939 5.955 6.572.955-4.756 4.635 1.123 6.545z"/></svg></button>
+                <button type="button" data-v="3" class="star-item text-amber-500 p-0.5"><svg class="w-5 h-5 fill-current" viewBox="0 0 20 20"><path d="M10 15l-5.878 3.09 1.123-6.545L.489 6.91l6.572-.955L10 0l2.939 5.955 6.572.955-4.756 4.635 1.123 6.545z"/></svg></button>
+                <button type="button" data-v="4" class="star-item text-amber-500 p-0.5"><svg class="w-5 h-5 fill-current" viewBox="0 0 20 20"><path d="M10 15l-5.878 3.09 1.123-6.545L.489 6.91l6.572-.955L10 0l2.939 5.955 6.572.955-4.756 4.635 1.123 6.545z"/></svg></button>
+                <button type="button" data-v="5" class="star-item text-amber-500 p-0.5"><svg class="w-5 h-5 fill-current" viewBox="0 0 20 20"><path d="M10 15l-5.878 3.09 1.123-6.545L.489 6.91l6.572-.955L10 0l2.939 5.955 6.572.955-4.756 4.635 1.123 6.545z"/></svg></button>
+              </div>
             </div>
 
-            <p id="live-quote" class="text-[15px] sm:text-base leading-relaxed min-h-[72px]">
-              "Delivered 3 days ahead of our launch window. Zero micromanaging—they just got what we wanted."
-            </p>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" data-phrase="Delivered 3 days ahead of our launch window." class="tap-chip active text-[13px] font-medium px-3.5 py-2 rounded-xl">Fast delivery</button>
+              <button type="button" data-phrase="Zero micromanaging—they just got what we wanted." class="tap-chip active text-[13px] font-medium px-3.5 py-2 rounded-xl">Zero friction</button>
+              <button type="button" data-phrase="Our landing page conversions jumped the very first week." class="tap-chip text-[13px] font-medium px-3.5 py-2 rounded-xl">Higher conversions</button>
+              <button type="button" data-phrase="Already booked them for our next release." class="tap-chip text-[13px] font-medium px-3.5 py-2 rounded-xl">Would rehire</button>
+            </div>
 
-            <div class="mt-6 pt-4 border-t border-hairline flex items-center justify-between gap-3">
-              <div class="flex items-center gap-3">
-                <!-- Custom Crafted Illustrated Avatar SVG -->
-                <svg class="w-10 h-10 rounded-full shrink-0" viewBox="0 0 40 40" fill="none">
-                  <rect width="40" height="40" rx="20" fill="#E8D8C3"/>
-                  <circle cx="20" cy="15.5" r="6.5" fill="#2A2421"/>
-                  <path d="M9 36c1.5-6.8 5.5-10.5 11-10.5s9.5 3.7 11 10.5" fill="#2A2421"/>
-                  <circle cx="20" cy="16.2" r="5.3" fill="#D4A373"/>
-                  <path d="M14.5 14c1.2-3 4.2-4.5 7.8-4 2 .3 3.2 1.6 3.5 3.6-2.8-1.2-6.5-1.4-11.3.4z" fill="#2A2421"/>
-                </svg>
-                <div>
-                  <p class="text-sm font-semibold leading-tight">Elena Rostova</p>
-                  <p class="text-xs text-ink-3 mt-0.5">Founder, Vela Commerce</p>
-                </div>
+            <div>
+              <label for="sandbox-metric" class="block text-xs font-medium text-ink-3 mb-2">2. Verified result badge (optional)</label>
+              <div class="flex flex-col sm:flex-row gap-2">
+                <input id="sandbox-metric" type="text" value="+44% Checkout Lift" maxlength="28" class="w-full min-w-0 px-3.5 py-2.5 rounded-xl text-sm surface-subtle focus:outline-none" style="color: var(--ink);" />
+                <button type="button" onclick="simulatePublish()" class="btn-primary shrink-0 px-4 py-2.5 rounded-xl text-xs font-medium">
+                  Preview live
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Live Published Card + Instant Approve Toggle -->
+          <div class="lg:col-span-6 min-w-0">
+            <div id="live-preview-card" class="surface-subtle rounded-2xl p-5 sm:p-6 relative overflow-hidden">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                <span id="live-badge" class="outcome-pill inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-lg">
+                  <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
+                  <span id="live-badge-text">+44% Checkout Lift</span>
+                </span>
+                <div id="live-stars" class="flex items-center gap-0.5 text-amber-500"></div>
               </div>
 
-              <!-- Live Dashboard Approve Switch -->
-              <button type="button" onclick="toggleApproveDemo()" class="flex items-center gap-2 text-xs font-medium text-ink-2">
-                <span id="approve-label">Live on wall</span>
-                <span id="approve-switch" class="approve-switch on"></span>
-              </button>
+              <p id="live-quote" class="text-[15px] sm:text-base leading-relaxed min-h-[72px]">
+                "Delivered 3 days ahead of our launch window. Zero micromanaging—they just got what we wanted."
+              </p>
+
+              <div class="mt-6 pt-4 border-t border-hairline flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                  <svg class="w-10 h-10 rounded-full shrink-0" viewBox="0 0 40 40" fill="none">
+                    <rect width="40" height="40" rx="20" fill="#E8D8C3"/>
+                    <circle cx="20" cy="15.5" r="6.5" fill="#2A2421"/>
+                    <path d="M9 36c1.5-6.8 5.5-10.5 11-10.5s9.5 3.7 11 10.5" fill="#2A2421"/>
+                    <circle cx="20" cy="16.2" r="5.3" fill="#D4A373"/>
+                    <path d="M14.5 14c1.2-3 4.2-4.5 7.8-4 2 .3 3.2 1.6 3.5 3.6-2.8-1.2-6.5-1.4-11.3.4z" fill="#2A2421"/>
+                  </svg>
+                  <div class="min-w-0">
+                    <p class="text-sm font-semibold leading-tight truncate">Elena Rostova</p>
+                    <p class="text-xs text-ink-3 mt-0.5 truncate">Founder, Vela Commerce</p>
+                  </div>
+                </div>
+
+                <!-- Live Dashboard Approve Switch -->
+                <button type="button" onclick="toggleApproveDemo()" class="flex items-center gap-2 text-xs font-medium text-ink-2 shrink-0">
+                  <span id="approve-label">Live on wall</span>
+                  <span id="approve-switch" class="approve-switch on"></span>
+                </button>
+              </div>
+            </div>
+
+            <div id="sandbox-toast" class="h-6 mt-2.5 flex items-center justify-between text-xs text-ink-3 px-1">
+              <span>Auto-syncs to your website embed.</span>
+              <span id="toast-status" class="opacity-0 transition-opacity font-medium text-emerald-600 dark:text-emerald-400">✓ Updated live card</span>
             </div>
           </div>
 
-          <div id="sandbox-toast" class="h-6 mt-2.5 flex items-center justify-between text-xs text-ink-3 px-1">
-            <span>Auto-syncs to your website embed.</span>
-            <span id="toast-status" class="opacity-0 transition-opacity font-medium text-emerald-600 dark:text-emerald-400">✓ Updated live card</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Visual Bento Architecture (Responsive Mobile + Desktop Grid) -->
+    <section id="features" class="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-16 lg:py-20">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6">
+
+        <!-- Bento 1: Wide Embed Snippet Card -->
+        <div class="reveal lg:col-span-7 min-w-0 surface-card rounded-3xl p-6 sm:p-8 lg:p-9 flex flex-col justify-between">
+          <div>
+            <span class="font-mono-code text-[11px] uppercase tracking-wider text-ink-3">One-line embed</span>
+            <h3 class="mt-2.5 text-2xl sm:text-[26px] font-semibold tracking-tight">Drop it onto any stack.</h3>
+            <p class="mt-2 text-sm sm:text-[15px] text-ink-2 max-w-md leading-relaxed">
+              Shopify, Webflow, Framer, Notion, or plain HTML. Approve a review once and your site updates on its own.
+            </p>
+          </div>
+
+          <div class="mt-7 min-w-0">
+            <div class="rounded-2xl p-4 relative overflow-hidden" style="background-color: var(--code-bg);">
+              <pre id="embed-snippet" class="font-mono-code text-[11px] sm:text-xs text-neutral-300 whitespace-pre-wrap break-all sm:break-words pr-16 leading-relaxed">&lt;iframe src="https://roxnuma.vercel.app/wall.html?space=you" width="100%" height="520" frameborder="0"&gt;&lt;/iframe&gt;</pre>
+              <button type="button" onclick="copySnippet()" id="copy-btn" class="absolute top-3 right-3 text-[11px] font-medium bg-white/10 hover:bg-white/20 text-white px-2.5 py-1.5 rounded-lg transition">
+                Copy
+              </button>
+            </div>
+            <div class="mt-4 flex flex-wrap items-center gap-2 text-xs text-ink-3">
+              <span class="surface-subtle px-2.5 py-1 rounded-lg">Shopify</span>
+              <span class="surface-subtle px-2.5 py-1 rounded-lg">Webflow</span>
+              <span class="surface-subtle px-2.5 py-1 rounded-lg">Framer</span>
+              <span class="surface-subtle px-2.5 py-1 rounded-lg">WordPress</span>
+              <span class="surface-subtle px-2.5 py-1 rounded-lg">HTML</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Bento 2: Verified Proof Card -->
+        <div class="reveal lg:col-span-5 min-w-0 surface-card rounded-3xl p-6 sm:p-8 lg:p-9 flex flex-col justify-between">
+          <div>
+            <span class="font-mono-code text-[11px] uppercase tracking-wider text-ink-3">Anti-fake proof</span>
+            <h3 class="mt-2.5 text-2xl sm:text-[26px] font-semibold tracking-tight">Outcomes people trust.</h3>
+            <p class="mt-2 text-sm sm:text-[15px] text-ink-2 leading-relaxed">
+              Pair every quote with a measurable result pill and a clickable link to your client's real profile.
+            </p>
+          </div>
+
+          <div class="mt-7 space-y-2.5">
+            <div class="surface-subtle rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2">
+              <span class="outcome-pill text-xs font-semibold px-2.5 py-0.5 rounded-md">+38% Revenue</span>
+              <span class="font-mono-code text-[11px] text-ink-3">linkedin.com ↗</span>
+            </div>
+            <div class="surface-subtle rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2">
+              <span class="outcome-pill text-xs font-semibold px-2.5 py-0.5 rounded-md">Shipped in 6 days</span>
+              <span class="font-mono-code text-[11px] text-ink-3">x.com ↗</span>
+            </div>
+            <div class="surface-subtle rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2">
+              <span class="outcome-pill text-xs font-semibold px-2.5 py-0.5 rounded-md">Saved 14 hrs/wk</span>
+              <span class="font-mono-code text-[11px] text-ink-3">studio.co ↗</span>
+            </div>
           </div>
         </div>
 
       </div>
-    </div>
-  </section>
+    </section>
 
-  <!-- Visual Bento Architecture (Crafted, Not Text-Heavy) -->
-  <section id="features" class="relative z-10 max-w-5xl mx-auto px-5 py-12 sm:py-20">
-    <div class="grid grid-cols-1 md:grid-cols-12 gap-5">
-
-      <!-- Bento 1: Wide Embed Snippet Card -->
-      <div class="reveal md:col-span-7 surface-card rounded-3xl p-7 sm:p-8 flex flex-col justify-between">
-        <div>
-          <span class="font-mono-code text-[11px] uppercase tracking-wider text-ink-3">One-line embed</span>
-          <h3 class="mt-2.5 text-2xl font-semibold tracking-tight">Drop it onto any stack.</h3>
-          <p class="mt-2 text-sm text-ink-2 max-w-md">
-            Shopify, Webflow, Framer, Notion, or plain HTML. Approve a review once and your site updates on its own.
-          </p>
-        </div>
-
-        <div class="mt-7">
-          <div class="rounded-2xl p-4 relative" style="background-color: var(--code-bg);">
-            <pre id="embed-snippet" class="font-mono-code text-xs text-neutral-300 overflow-x-auto pr-16 leading-relaxed">&lt;iframe src="https://roxnuma.vercel.app/wall.html?space=you" width="100%" height="520" frameborder="0"&gt;&lt;/iframe&gt;</pre>
-            <button type="button" onclick="copySnippet()" id="copy-btn" class="absolute top-3 right-3 text-[11px] font-medium bg-white/10 hover:bg-white/20 text-white px-2.5 py-1.5 rounded-lg transition">
-              Copy
-            </button>
-          </div>
-          <div class="mt-4 flex flex-wrap items-center gap-2 text-xs text-ink-3">
-            <span class="surface-subtle px-2.5 py-1 rounded-lg">Shopify</span>
-            <span class="surface-subtle px-2.5 py-1 rounded-lg">Webflow</span>
-            <span class="surface-subtle px-2.5 py-1 rounded-lg">Framer</span>
-            <span class="surface-subtle px-2.5 py-1 rounded-lg">WordPress</span>
-            <span class="surface-subtle px-2.5 py-1 rounded-lg">HTML</span>
-          </div>
-        </div>
+    <!-- Clean Pricing Section -->
+    <section id="pricing" class="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-24 lg:py-28">
+      <div class="reveal text-center max-w-lg mx-auto mb-10 sm:mb-12">
+        <h2 class="text-[30px] sm:text-5xl font-semibold tracking-[-0.035em] leading-[1.08]">
+          Own your wall. <span class="font-serif-accent italic font-normal">Skip the monthly bill.</span>
+        </h2>
+        <p class="mt-3 text-[15px] sm:text-base text-ink-2">Start free today. Upgrade once when you need unlimited reviews and zero branding.</p>
       </div>
 
-      <!-- Bento 2: Verified Proof Card -->
-      <div class="reveal md:col-span-5 surface-card rounded-3xl p-7 sm:p-8 flex flex-col justify-between">
-        <div>
-          <span class="font-mono-code text-[11px] uppercase tracking-wider text-ink-3">Anti-fake proof</span>
-          <h3 class="mt-2.5 text-2xl font-semibold tracking-tight">Outcomes people trust.</h3>
-          <p class="mt-2 text-sm text-ink-2">
-            Pair every quote with a measurable result pill and a clickable link to your client's real profile.
-          </p>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5 lg:gap-6">
+        <!-- Starter -->
+        <div class="reveal min-w-0 surface-card rounded-3xl p-7 sm:p-9 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between">
+              <span class="text-sm font-semibold">Starter</span>
+              <span class="font-mono-code text-[11px] text-ink-3">Free forever</span>
+            </div>
+            <div class="mt-4 flex items-baseline gap-1.5">
+              <span class="text-5xl font-semibold tracking-tight">$0</span>
+              <span class="text-sm text-ink-3">/ forever</span>
+            </div>
+            <ul class="mt-7 space-y-3 text-sm text-ink-2">
+              <li class="flex items-center gap-2.5"><svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 6L9 17l-5-5" stroke-linecap="round" stroke-linejoin="round"/></svg>1 review space &amp; shareable link</li>
+              <li class="flex items-center gap-2.5"><svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 6L9 17l-5-5" stroke-linecap="round" stroke-linejoin="round"/></svg>Up to 15 published reviews</li>
+              <li class="flex items-center gap-2.5"><svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 6L9 17l-5-5" stroke-linecap="round" stroke-linejoin="round"/></svg>10-second Quick-Tap form</li>
+              <li class="flex items-center gap-2.5"><svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 6L9 17l-5-5" stroke-linecap="round" stroke-linejoin="round"/></svg>Cream &amp; Dark embed wall</li>
+            </ul>
+          </div>
+          <button onclick="openAuth('signup')" class="btn-secondary mt-8 w-full py-3.5 rounded-xl text-sm font-medium">Start free</button>
         </div>
 
-        <div class="mt-7 space-y-2.5">
-          <div class="surface-subtle rounded-xl px-3.5 py-2.5 flex items-center justify-between">
-            <span class="outcome-pill text-xs font-semibold px-2.5 py-0.5 rounded-md">+38% Revenue</span>
-            <span class="font-mono-code text-[11px] text-ink-3">linkedin.com ↗</span>
+        <!-- Lifetime -->
+        <div class="reveal min-w-0 rounded-3xl p-7 sm:p-9 flex flex-col justify-between relative overflow-hidden" style="background-color: var(--accent); color: var(--accent-ink); box-shadow: var(--shadow-float);">
+          <div>
+            <div class="flex items-center justify-between">
+              <span class="text-sm font-semibold">Founder Lifetime</span>
+              <span class="font-mono-code text-[11px] px-2.5 py-0.5 rounded-full" style="background: rgba(128,128,128,0.2);">Pay once</span>
+            </div>
+            <div class="mt-4 flex items-baseline gap-1.5">
+              <span class="text-5xl font-semibold tracking-tight">$19</span>
+              <span class="text-sm opacity-65">one-time</span>
+            </div>
+            <ul class="mt-7 space-y-3 text-sm opacity-85">
+              <li class="flex items-center gap-2.5"><svg class="w-4 h-4 shrink-0 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 6L9 17l-5-5" stroke-linecap="round" stroke-linejoin="round"/></svg>Unlimited spaces &amp; reviews</li>
+              <li class="flex items-center gap-2.5"><svg class="w-4 h-4 shrink-0 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 6L9 17l-5-5" stroke-linecap="round" stroke-linejoin="round"/></svg>Remove RoxNuma watermark</li>
+              <li class="flex items-center gap-2.5"><svg class="w-4 h-4 shrink-0 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 6L9 17l-5-5" stroke-linecap="round" stroke-linejoin="round"/></svg>Verified outcome badges &amp; links</li>
+              <li class="flex items-center gap-2.5"><svg class="w-4 h-4 shrink-0 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 6L9 17l-5-5" stroke-linecap="round" stroke-linejoin="round"/></svg>All future pro themes included</li>
+            </ul>
           </div>
-          <div class="surface-subtle rounded-xl px-3.5 py-2.5 flex items-center justify-between">
-            <span class="outcome-pill text-xs font-semibold px-2.5 py-0.5 rounded-md">Shipped in 6 days</span>
-            <span class="font-mono-code text-[11px] text-ink-3">x.com ↗</span>
-          </div>
-          <div class="surface-subtle rounded-xl px-3.5 py-2.5 flex items-center justify-between">
-            <span class="outcome-pill text-xs font-semibold px-2.5 py-0.5 rounded-md">Saved 14 hrs/wk</span>
-            <span class="font-mono-code text-[11px] text-ink-3">studio.co ↗</span>
-          </div>
+          <button onclick="openAuth('signup')" class="mt-8 w-full py-3.5 rounded-xl text-sm font-semibold transition hover:opacity-90" style="background-color: var(--bg); color: var(--ink);">
+            Claim Lifetime Pass
+          </button>
         </div>
       </div>
+    </section>
 
-    </div>
-  </section>
-
-  <!-- Clean Pricing Section -->
-  <section id="pricing" class="relative z-10 max-w-4xl mx-auto px-5 py-20 sm:py-28">
-    <div class="reveal text-center max-w-lg mx-auto mb-12">
-      <h2 class="text-3xl sm:text-5xl font-semibold tracking-[-0.035em]">
-        Own your wall. <span class="font-serif-accent italic font-normal">Skip the monthly bill.</span>
-      </h2>
-      <p class="mt-3 text-[15px] text-ink-2">Start free today. Upgrade once when you need unlimited reviews and zero branding.</p>
-    </div>
-
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-      <!-- Starter -->
-      <div class="reveal surface-card rounded-3xl p-8 flex flex-col justify-between">
-        <div>
-          <div class="flex items-center justify-between">
-            <span class="text-sm font-semibold">Starter</span>
-            <span class="font-mono-code text-[11px] text-ink-3">Free forever</span>
-          </div>
-          <div class="mt-4 flex items-baseline gap-1.5">
-            <span class="text-5xl font-semibold tracking-tight">$0</span>
-            <span class="text-sm text-ink-3">/ forever</span>
-          </div>
-          <ul class="mt-7 space-y-3 text-sm text-ink-2">
-            <li class="flex items-center gap-2.5"><svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 6L9 17l-5-5" stroke-linecap="round" stroke-linejoin="round"/></svg>1 review space &amp; shareable link</li>
-            <li class="flex items-center gap-2.5"><svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 6L9 17l-5-5" stroke-linecap="round" stroke-linejoin="round"/></svg>Up to 15 published reviews</li>
-            <li class="flex items-center gap-2.5"><svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 6L9 17l-5-5" stroke-linecap="round" stroke-linejoin="round"/></svg>10-second Quick-Tap form</li>
-            <li class="flex items-center gap-2.5"><svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 6L9 17l-5-5" stroke-linecap="round" stroke-linejoin="round"/></svg>Cream &amp; Dark embed wall</li>
-          </ul>
-        </div>
-        <button onclick="openAuth('signup')" class="btn-secondary mt-8 w-full py-3.5 rounded-xl text-sm font-medium">Start free</button>
+    <!-- Minimal Footer -->
+    <footer class="relative z-10 border-t border-hairline py-10">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-ink-3">
+        <span class="font-semibold" style="color: var(--ink);">RoxNuma</span>
+        <span>© 2026 RoxNuma. Built for independent makers &amp; teams.</span>
       </div>
-
-      <!-- Lifetime -->
-      <div class="reveal rounded-3xl p-8 flex flex-col justify-between relative overflow-hidden" style="background-color: var(--accent); color: var(--accent-ink); box-shadow: var(--shadow-float);">
-        <div>
-          <div class="flex items-center justify-between">
-            <span class="text-sm font-semibold">Founder Lifetime</span>
-            <span class="font-mono-code text-[11px] px-2.5 py-0.5 rounded-full" style="background: rgba(128,128,128,0.2);">Pay once</span>
-          </div>
-          <div class="mt-4 flex items-baseline gap-1.5">
-            <span class="text-5xl font-semibold tracking-tight">$19</span>
-            <span class="text-sm opacity-65">one-time</span>
-          </div>
-          <ul class="mt-7 space-y-3 text-sm opacity-85">
-            <li class="flex items-center gap-2.5"><svg class="w-4 h-4 shrink-0 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 6L9 17l-5-5" stroke-linecap="round" stroke-linejoin="round"/></svg>Unlimited spaces &amp; reviews</li>
-            <li class="flex items-center gap-2.5"><svg class="w-4 h-4 shrink-0 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 6L9 17l-5-5" stroke-linecap="round" stroke-linejoin="round"/></svg>Remove RoxNuma watermark</li>
-            <li class="flex items-center gap-2.5"><svg class="w-4 h-4 shrink-0 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 6L9 17l-5-5" stroke-linecap="round" stroke-linejoin="round"/></svg>Verified outcome badges &amp; links</li>
-            <li class="flex items-center gap-2.5"><svg class="w-4 h-4 shrink-0 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 6L9 17l-5-5" stroke-linecap="round" stroke-linejoin="round"/></svg>All future pro themes included</li>
-          </ul>
-        </div>
-        <button onclick="openAuth('signup')" class="mt-8 w-full py-3.5 rounded-xl text-sm font-semibold transition hover:opacity-90" style="background-color: var(--bg); color: var(--ink);">
-          Claim Lifetime Pass
-        </button>
-      </div>
-    </div>
-  </section>
-
-  <!-- Minimal Footer -->
-  <footer class="relative z-10 border-t border-hairline py-10">
-    <div class="max-w-5xl mx-auto px-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-ink-3">
-      <span class="font-semibold" style="color: var(--ink);">RoxNuma</span>
-      <span>© 2026 RoxNuma. Built for independent makers &amp; teams.</span>
-    </div>
-  </footer>
+    </footer>
+  </div>
 
   <!-- Auth Modal -->
   <div id="auth-modal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4" onclick="if(event.target === this) closeAuth()">
@@ -597,7 +635,7 @@
     const savedTheme = localStorage.getItem('roxnuma_theme');
     if (savedTheme) applyTheme(savedTheme);
 
-    // 2. Seamless Marquee Cards (Hand-crafted SVG portraits + realistic copy)
+    // 2. Seamless Marquee Cards
     const sampleReviews = [
       {
         name: "Maya Lin",
@@ -643,7 +681,7 @@
 
     function buildCardHTML(r) {
       return `
-        <article class="surface-card rounded-2xl p-5 w-[310px] sm:w-[340px] shrink-0 flex flex-col justify-between">
+        <article class="surface-card rounded-2xl p-5 w-[285px] sm:w-[330px] lg:w-[350px] shrink-0 flex flex-col justify-between select-none">
           <div>
             <div class="flex items-center justify-between gap-2 mb-3.5">
               <span class="outcome-pill text-[11px] font-semibold px-2.5 py-0.5 rounded-md">✓ ${r.badge}</span>
@@ -766,7 +804,7 @@
       const { data: { session } } = await supabaseClient.auth.getSession();
       if (session) {
         document.getElementById('nav-actions').innerHTML = `
-          <a href="dashboard.html" class="btn-primary text-[13px] font-medium px-3.5 py-2 rounded-xl">Dashboard →</a>
+          <a href="dashboard.html" class="btn-primary text-[13px] font-medium px-3.5 py-2 rounded-xl whitespace-nowrap">Dashboard →</a>
         `;
         const heroBtn = document.getElementById('hero-cta');
         heroBtn.innerHTML = '<span>Open your dashboard →</span>';
