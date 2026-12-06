@@ -27,6 +27,7 @@
       --badge-bg: rgba(16, 128, 92, 0.09);
       --badge-ink: #0E6B4D;
       --badge-border: rgba(16, 128, 92, 0.22);
+      --star-empty: #DDD8CE;
       --shadow-card: 0 1px 2px rgba(20, 19, 17, 0.04), 0 12px 32px -12px rgba(20, 19, 17, 0.08);
       --code-bg: #181715;
     }
@@ -46,6 +47,7 @@
       --badge-bg: rgba(52, 211, 153, 0.1);
       --badge-ink: #6EE7B7;
       --badge-border: rgba(52, 211, 153, 0.22);
+      --star-empty: #2E2E36;
       --shadow-card: 0 0 0 1px rgba(255,255,255,0.03), 0 16px 40px -16px rgba(0, 0, 0, 0.7);
       --code-bg: #070709;
     }
@@ -176,7 +178,37 @@
       background-color: var(--bg-elevated);
     }
 
-    /* Toast Notification */
+    .rating-chip {
+      background-color: var(--bg-subtle);
+      color: var(--ink-2);
+      border: 1px solid var(--border);
+      transition: all 0.16s ease;
+    }
+    .rating-chip.active {
+      background-color: var(--accent);
+      color: var(--accent-ink);
+      border-color: var(--accent);
+    }
+
+    input[type="range"].rating-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--border-strong);
+      outline: none;
+    }
+    input[type="range"].rating-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--accent);
+      cursor: pointer;
+    }
+
     #toast {
       position: fixed;
       bottom: 24px;
@@ -205,8 +237,8 @@
 
   <!-- Top Navigation -->
   <header class="sticky top-0 z-40 glass-nav">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-      <div class="flex items-center gap-3 min-w-0">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
         <a href="index.html" class="flex items-center gap-2 shrink-0">
           <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none">
             <rect x="2" y="2" width="9" height="9" rx="2.5" fill="currentColor"/>
@@ -216,12 +248,16 @@
           </svg>
           <span class="font-semibold text-[15px] tracking-tight">RoxNuma</span>
         </a>
-        <span class="text-ink-3 hidden sm:inline">/</span>
-        <span id="user-email-badge" class="text-xs text-ink-3 truncate hidden sm:inline max-w-[200px]">Loading...</span>
+        <span id="plan-pill" class="font-mono-code text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-md surface-subtle text-ink-2 shrink-0">Free</span>
+        <span id="user-email-badge" class="text-xs text-ink-3 truncate hidden md:inline max-w-[190px]">Loading...</span>
       </div>
 
-      <div class="flex items-center gap-2 shrink-0">
-        <button onclick="openCreateSpaceModal()" class="btn-primary text-xs font-medium px-3.5 py-2 rounded-xl whitespace-nowrap">
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <button id="upgrade-nav-btn" onclick="openUpgradeModal()" class="hidden outcome-pill text-xs font-semibold px-3 py-2 rounded-xl whitespace-nowrap hover:opacity-85 transition">
+          Upgrade $19
+        </button>
+
+        <button onclick="handleNewSpaceClick()" class="btn-primary text-xs font-medium px-3 py-2 rounded-xl whitespace-nowrap">
           + New Space
         </button>
 
@@ -230,7 +266,7 @@
           <svg id="icon-sun" class="w-4 h-4 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
         </button>
 
-        <button onclick="logout()" class="btn-secondary text-xs font-medium px-3 py-2 rounded-xl">
+        <button onclick="logout()" class="btn-secondary text-xs font-medium px-2.5 sm:px-3 py-2 rounded-xl whitespace-nowrap">
           Sign out
         </button>
       </div>
@@ -240,13 +276,13 @@
   <!-- Main Workspace -->
   <main class="max-w-6xl mx-auto px-4 sm:px-6 py-7 sm:py-10">
 
-    <!-- Loading Skeleton -->
+    <!-- Loading -->
     <div id="loading-state" class="py-24 text-center">
       <div class="w-7 h-7 border-2 border-current border-t-transparent rounded-full animate-spin mx-auto opacity-60"></div>
       <p class="mt-3 text-sm text-ink-3">Loading your workspace...</p>
     </div>
 
-    <!-- Empty State (0 Spaces Yet) -->
+    <!-- Empty State -->
     <section id="empty-state" class="hidden max-w-lg mx-auto py-12 text-center">
       <div class="surface-card rounded-3xl p-8 sm:p-10">
         <div class="w-12 h-12 rounded-2xl surface-subtle flex items-center justify-center mx-auto mb-5">
@@ -264,8 +300,19 @@
       </div>
     </section>
 
-    <!-- Active Workspace (When user has 1+ Spaces) -->
+    <!-- Active Workspace -->
     <section id="workspace" class="hidden space-y-6">
+
+      <!-- Free Plan Soft Usage Banner -->
+      <div id="free-banner" class="hidden surface-card rounded-2xl px-4 sm:px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 text-xs text-ink-2">
+          <span class="w-2 h-2 rounded-full bg-amber-500 shrink-0"></span>
+          <span id="free-banner-text">Starter Free Plan: 1 Space · up to 15 live reviews.</span>
+        </div>
+        <button onclick="openUpgradeModal()" class="btn-primary text-xs font-medium px-4 py-2 rounded-xl whitespace-nowrap self-start sm:self-auto">
+          Unlock Lifetime ($19) →
+        </button>
+      </div>
 
       <!-- Top Bar: Space Switcher + Quick Metrics -->
       <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -287,19 +334,19 @@
             <p id="stat-live" class="text-lg font-semibold leading-tight mt-0.5 text-emerald-600 dark:text-emerald-400">0</p>
           </div>
           <div class="surface-card rounded-2xl px-4 py-2.5 text-center md:text-left">
-            <p class="text-[11px] text-ink-3 font-mono-code uppercase">Rating</p>
+            <p class="text-[11px] text-ink-3 font-mono-code uppercase">Avg Rating</p>
             <p id="stat-avg" class="text-lg font-semibold leading-tight mt-0.5">—</p>
           </div>
         </div>
       </div>
 
-      <!-- 2-Column Layout (md: so desktop mode on mobile gets clean 2-col view too) -->
+      <!-- 2-Column Layout -->
       <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
 
         <!-- LEFT COLUMN: Share Link + 1-Line Embed -->
         <div class="md:col-span-5 space-y-5 min-w-0">
 
-          <!-- Magic Collection Link Card -->
+          <!-- Step 1: Collection Link -->
           <div class="surface-card rounded-3xl p-5 sm:p-6">
             <div class="flex items-center justify-between gap-2">
               <span class="font-mono-code text-[11px] uppercase tracking-wider text-ink-3">Step 1 · Collect</span>
@@ -322,7 +369,7 @@
             </div>
           </div>
 
-          <!-- 1-Line Website Embed Card -->
+          <!-- Step 2: Website Embed -->
           <div class="surface-card rounded-3xl p-5 sm:p-6">
             <div class="flex items-center justify-between gap-2">
               <span class="font-mono-code text-[11px] uppercase tracking-wider text-ink-3">Step 2 · Embed</span>
@@ -333,16 +380,28 @@
               Paste this 1-line snippet into Shopify, Webflow, Framer, WordPress, or HTML.
             </p>
 
-            <!-- Wall Theme Selector -->
-            <div class="mt-4 flex items-center justify-between gap-2">
-              <span class="text-xs font-medium text-ink-2">Wall theme</span>
-              <div class="inline-flex surface-subtle p-1 rounded-xl">
-                <button type="button" id="embed-light-btn" onclick="setEmbedTheme('light')" class="filter-tab active text-[11px] font-medium px-3 py-1 rounded-lg">Cream</button>
-                <button type="button" id="embed-dark-btn" onclick="setEmbedTheme('dark')" class="filter-tab text-[11px] font-medium px-3 py-1 rounded-lg">Dark</button>
+            <div class="mt-4 space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-medium text-ink-2">Wall theme</span>
+                <div class="inline-flex surface-subtle p-1 rounded-xl">
+                  <button type="button" id="embed-light-btn" onclick="setEmbedTheme('light')" class="filter-tab active text-[11px] font-medium px-3 py-1 rounded-lg">Cream</button>
+                  <button type="button" id="embed-dark-btn" onclick="setEmbedTheme('dark')" class="filter-tab text-[11px] font-medium px-3 py-1 rounded-lg">Dark</button>
+                </div>
+              </div>
+
+              <!-- Pro Branding Toggle -->
+              <div class="flex items-center justify-between gap-2 pt-2 border-t border-hairline">
+                <div>
+                  <span class="text-xs font-medium text-ink-2">Hide RoxNuma branding</span>
+                  <span id="branding-pro-tag" class="ml-1.5 font-mono-code text-[10px] uppercase px-1.5 py-0.5 rounded surface-subtle text-ink-3">Pro</span>
+                </div>
+                <button type="button" onclick="toggleHideBranding()" class="flex items-center">
+                  <span id="branding-switch" class="approve-switch"></span>
+                </button>
               </div>
             </div>
 
-            <div class="mt-3 rounded-2xl p-3.5 overflow-hidden" style="background-color: var(--code-bg);">
+            <div class="mt-3.5 rounded-2xl p-3.5 overflow-hidden" style="background-color: var(--code-bg);">
               <pre id="embed-code-display" class="font-mono-code text-[11px] text-neutral-300 whitespace-pre-wrap break-all leading-relaxed"></pre>
             </div>
 
@@ -353,7 +412,7 @@
 
         </div>
 
-        <!-- RIGHT COLUMN: Reviews Inbox & Approval Manager -->
+        <!-- RIGHT COLUMN: Reviews Manager -->
         <div class="md:col-span-7 min-w-0">
           <div class="surface-card rounded-3xl p-5 sm:p-6">
             <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-hairline">
@@ -378,7 +437,6 @@
               </button>
             </div>
 
-            <!-- Reviews List Container -->
             <div id="reviews-list" class="mt-5 space-y-3.5"></div>
           </div>
         </div>
@@ -449,7 +507,7 @@
     </div>
   </div>
 
-  <!-- MODAL 3: Add Manual Review (Import from WhatsApp / Email / Upwork) -->
+  <!-- MODAL 3: Add Manual Review (FULL 1.0 to 5.0 Decimal Rating Support) -->
   <div id="manual-review-modal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4" onclick="if(event.target === this) closeModal('manual-review-modal')">
     <div class="surface-card rounded-3xl max-w-md w-full p-6 sm:p-7 relative max-h-[90vh] overflow-y-auto">
       <button onclick="closeModal('manual-review-modal')" aria-label="Close" class="absolute top-4 right-4 text-ink-3 hover:opacity-75 p-1.5">
@@ -457,9 +515,9 @@
       </button>
 
       <h3 class="text-xl font-semibold tracking-tight">Import a Review</h3>
-      <p class="text-xs text-ink-2 mt-1">Already got praise on WhatsApp, Slack, or email? Add it directly to your wall.</p>
+      <p class="text-xs text-ink-2 mt-1">Add any client review from WhatsApp, email, Google, or Upwork — including exact decimal ratings.</p>
 
-      <form id="manual-review-form" class="mt-5 space-y-3.5">
+      <form id="manual-review-form" class="mt-5 space-y-4">
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-medium text-ink-2 mb-1">Client Name *</label>
@@ -470,30 +528,85 @@
             <input id="mr-role" type="text" placeholder="Founder, Peak" class="field-input" />
           </div>
         </div>
-        <div class="grid grid-cols-2 gap-3">
+
+        <!-- Precision Rating Picker: 1.0 to 5.0 (step 0.1) -->
+        <div class="surface-subtle rounded-2xl p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <label for="mr-rating-num" class="text-xs font-semibold">Exact Star Rating (1.0 – 5.0)</label>
+            <div class="flex items-center gap-2">
+              <div id="mr-stars-preview" class="flex items-center gap-0.5"></div>
+              <input id="mr-rating-num" type="number" min="1.0" max="5.0" step="0.1" value="5.0" required oninput="syncRatingFromNumber(this.value)" class="w-16 text-center font-mono-code text-xs font-semibold py-1 rounded-lg surface-card outline-none" style="color: var(--ink);" />
+            </div>
+          </div>
+
+          <input id="mr-rating-slider" type="range" min="1.0" max="5.0" step="0.1" value="5.0" oninput="syncRatingFromSlider(this.value)" class="rating-slider" />
+
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" onclick="setManualRating(5.0)" class="rating-chip active text-[11px] font-mono-code px-2 py-1 rounded-lg">5.0</button>
+            <button type="button" onclick="setManualRating(4.8)" class="rating-chip text-[11px] font-mono-code px-2 py-1 rounded-lg">4.8</button>
+            <button type="button" onclick="setManualRating(4.5)" class="rating-chip text-[11px] font-mono-code px-2 py-1 rounded-lg">4.5</button>
+            <button type="button" onclick="setManualRating(4.2)" class="rating-chip text-[11px] font-mono-code px-2 py-1 rounded-lg">4.2</button>
+            <button type="button" onclick="setManualRating(4.0)" class="rating-chip text-[11px] font-mono-code px-2 py-1 rounded-lg">4.0</button>
+            <button type="button" onclick="setManualRating(3.5)" class="rating-chip text-[11px] font-mono-code px-2 py-1 rounded-lg">3.5</button>
+            <button type="button" onclick="setManualRating(3.0)" class="rating-chip text-[11px] font-mono-code px-2 py-1 rounded-lg">3.0</button>
+            <button type="button" onclick="setManualRating(2.5)" class="rating-chip text-[11px] font-mono-code px-2 py-1 rounded-lg">2.5</button>
+            <button type="button" onclick="setManualRating(2.0)" class="rating-chip text-[11px] font-mono-code px-2 py-1 rounded-lg">2.0</button>
+            <button type="button" onclick="setManualRating(1.5)" class="rating-chip text-[11px] font-mono-code px-2 py-1 rounded-lg">1.5</button>
+            <button type="button" onclick="setManualRating(1.0)" class="rating-chip text-[11px] font-mono-code px-2 py-1 rounded-lg">1.0</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs font-medium text-ink-2 mb-1">Result Badge (USP)</label>
+            <label class="block text-xs font-medium text-ink-2 mb-1">Result Badge (optional)</label>
             <input id="mr-badge" type="text" placeholder="+40% Sales" maxlength="32" class="field-input" />
           </div>
           <div>
-            <label class="block text-xs font-medium text-ink-2 mb-1">Star Rating</label>
-            <select id="mr-rating" class="field-input">
-              <option value="5" selected>5 Stars (★★★★★)</option>
-              <option value="4">4 Stars (★★★★)</option>
-              <option value="3">3 Stars (★★★)</option>
-            </select>
+            <label class="block text-xs font-medium text-ink-2 mb-1">Client Profile URL</label>
+            <input id="mr-social" type="text" placeholder="linkedin.com/in/..." class="field-input" />
           </div>
         </div>
-        <div>
-          <label class="block text-xs font-medium text-ink-2 mb-1">Client Profile Link (LinkedIn / X / Site)</label>
-          <input id="mr-social" type="url" placeholder="https://linkedin.com/in/..." class="field-input" />
-        </div>
+
         <div>
           <label class="block text-xs font-medium text-ink-2 mb-1">Review Text *</label>
           <textarea id="mr-text" rows="3" required placeholder="What did your client say?" class="field-input resize-none"></textarea>
         </div>
+
         <button id="mr-submit" type="submit" class="btn-primary w-full py-3 rounded-xl text-sm font-medium">Add to Wall</button>
       </form>
+    </div>
+  </div>
+
+  <!-- MODAL 4: Upgrade to Founder Lifetime ($19 One-Time) -->
+  <div id="upgrade-modal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4" onclick="if(event.target === this) closeModal('upgrade-modal')">
+    <div class="surface-card rounded-3xl max-w-md w-full p-6 sm:p-7 relative">
+      <button onclick="closeModal('upgrade-modal')" aria-label="Close" class="absolute top-4 right-4 text-ink-3 hover:opacity-75 p-1.5">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12" stroke-linecap="round"/></svg>
+      </button>
+
+      <span class="outcome-pill inline-block font-mono-code text-[10px] uppercase tracking-wider px-2.5 py-0.5 rounded-full font-semibold">Founder Lifetime Pass</span>
+      <h3 class="mt-2.5 text-2xl font-semibold tracking-tight">Unlock everything for <span class="font-serif-accent italic font-normal text-3xl">$19 once.</span></h3>
+      <p id="upgrade-reason" class="text-xs text-ink-2 mt-1.5">No monthly subscriptions. Pay once and own RoxNuma Pro forever.</p>
+
+      <ul class="mt-5 space-y-2.5 text-sm text-ink-2 border-y border-hairline py-4">
+        <li class="flex items-center gap-2.5"><svg class="w-4 h-4 text-emerald-500 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6L9 17l-5-5" stroke-linecap="round" stroke-linejoin="round"/></svg>Unlimited Review Spaces</li>
+        <li class="flex items-center gap-2.5"><svg class="w-4 h-4 text-emerald-500 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6L9 17l-5-5" stroke-linecap="round" stroke-linejoin="round"/></svg>Unlimited Client Reviews (no 15-review cap)</li>
+        <li class="flex items-center gap-2.5"><svg class="w-4 h-4 text-emerald-500 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6L9 17l-5-5" stroke-linecap="round" stroke-linejoin="round"/></svg>Remove "Powered by RoxNuma" watermark</li>
+        <li class="flex items-center gap-2.5"><svg class="w-4 h-4 text-emerald-500 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6L9 17l-5-5" stroke-linecap="round" stroke-linejoin="round"/></svg>All future wall themes &amp; updates included</li>
+      </ul>
+
+      <div class="mt-4 surface-subtle rounded-2xl p-3.5 text-xs text-ink-2 space-y-2">
+        <p class="font-medium" style="color: var(--ink);">How activation works (instant &amp; secure):</p>
+        <p class="leading-relaxed">1. Click below to pay $19 via PayPal.<br/>2. Add your RoxNuma email in the payment note (we never need your password).</p>
+        <div class="flex items-center justify-between gap-2 pt-1">
+          <span id="upgrade-email-copy" class="font-mono-code text-[11px] truncate"></span>
+          <button type="button" onclick="copyAccountEmail()" class="text-[11px] font-semibold underline shrink-0" style="color: var(--ink);">Copy email</button>
+        </div>
+      </div>
+
+      <a id="paypal-checkout-btn" href="#" target="_blank" rel="noopener" class="btn-primary mt-5 w-full py-3.5 rounded-xl text-sm font-semibold flex items-center justify-center gap-2">
+        <span>Pay $19 via PayPal →</span>
+      </a>
     </div>
   </div>
 
@@ -501,7 +614,15 @@
   <div id="toast"></div>
 
   <script>
+    const FREE_MAX_SPACES = 1;
+    const FREE_MAX_REVIEWS = 15;
+    // Apna PayPal.me link config.js mein PAYPAL_URL se ya yahan directly set karo
+    const CHECKOUT_URL = (typeof PAYPAL_URL !== 'undefined' && PAYPAL_URL)
+      ? PAYPAL_URL
+      : "https://paypal.me/YOUR_PAYPAL_USERNAME/19USD";
+
     let currentUser = null;
+    let userPlan = 'free';
     let spaces = [];
     let activeSpace = null;
     let reviews = [];
@@ -521,41 +642,117 @@
     const savedTheme = localStorage.getItem('roxnuma_theme');
     if (savedTheme) applyTheme(savedTheme);
 
-    // 2. Toast Helper
+    // 2. Crisp Proportional Star SVG Renderer (supports 1.0 to 5.0 with decimals like 1.5, 4.2, 4.5)
+    function renderDecimalStars(ratingVal, sizeClass = 'w-3.5 h-3.5') {
+      const r = Math.max(1, Math.min(5, Number(ratingVal) || 5));
+      let html = '';
+      for (let i = 1; i <= 5; i++) {
+        const fill = Math.max(0, Math.min(1, r - (i - 1))) * 100;
+        html += `
+          <span class="relative inline-block ${sizeClass} shrink-0">
+            <svg class="${sizeClass} fill-current" style="color: var(--star-empty);" viewBox="0 0 20 20"><path d="M10 15l-5.878 3.09 1.123-6.545L.489 6.91l6.572-.955L10 0l2.939 5.955 6.572.955-4.756 4.635 1.123 6.545z"/></svg>
+            <span class="absolute inset-0 overflow-hidden" style="width: ${fill.toFixed(1)}%;">
+              <svg class="${sizeClass} text-amber-500 fill-current max-w-none" viewBox="0 0 20 20"><path d="M10 15l-5.878 3.09 1.123-6.545L.489 6.91l6.572-.955L10 0l2.939 5.955 6.572.955-4.756 4.635 1.123 6.545z"/></svg>
+            </span>
+          </span>
+        `;
+      }
+      return html;
+    }
+
+    function formatRating(val) {
+      const n = Number(val);
+      return Number.isInteger(n) ? n.toFixed(1) : n.toFixed(1);
+    }
+
+    // 3. Manual Rating Picker Sync
+    function setManualRating(val) {
+      const clamped = Math.max(1.0, Math.min(5.0, Math.round(Number(val) * 10) / 10));
+      document.getElementById('mr-rating-num').value = clamped.toFixed(1);
+      document.getElementById('mr-rating-slider').value = clamped.toFixed(1);
+      document.getElementById('mr-stars-preview').innerHTML = renderDecimalStars(clamped, 'w-3.5 h-3.5');
+      document.querySelectorAll('.rating-chip').forEach(btn => {
+        btn.classList.toggle('active', Number(btn.textContent) === clamped);
+      });
+    }
+    function syncRatingFromSlider(v) { setManualRating(v); }
+    function syncRatingFromNumber(v) {
+      const num = parseFloat(v);
+      if (isNaN(num)) return;
+      const clamped = Math.max(1.0, Math.min(5.0, num));
+      document.getElementById('mr-rating-slider').value = clamped;
+      document.getElementById('mr-stars-preview').innerHTML = renderDecimalStars(clamped, 'w-3.5 h-3.5');
+      document.querySelectorAll('.rating-chip').forEach(btn => {
+        btn.classList.toggle('active', Number(btn.textContent) === clamped);
+      });
+    }
+
+    // 4. Toast & Modals
     let toastTimer;
     function showToast(msg) {
       const el = document.getElementById('toast');
       el.textContent = msg;
       el.classList.add('show');
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2500);
     }
-
-    // 3. Modals
     function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
     function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+    function openUpgradeModal(reason = null) {
+      if (reason) {
+        document.getElementById('upgrade-reason').textContent = reason;
+      } else {
+        document.getElementById('upgrade-reason').textContent = "No monthly subscriptions. Pay once and own RoxNuma Pro forever.";
+      }
+      document.getElementById('upgrade-email-copy').textContent = currentUser ? currentUser.email : '';
+      document.getElementById('paypal-checkout-btn').href = CHECKOUT_URL;
+      openModal('upgrade-modal');
+    }
+
+    function copyAccountEmail() {
+      if (!currentUser) return;
+      navigator.clipboard.writeText(currentUser.email).then(() => showToast("Account email copied!"));
+    }
+
+    function handleNewSpaceClick() {
+      if (userPlan !== 'pro' && spaces.length >= FREE_MAX_SPACES) {
+        openUpgradeModal("Your Free plan includes 1 Review Space. Unlock unlimited spaces with the $19 Lifetime Pass.");
+        return;
+      }
+      openCreateSpaceModal();
+    }
+
     function openCreateSpaceModal() {
       document.getElementById('create-space-form').reset();
       document.getElementById('create-space-err').classList.add('hidden');
       openModal('create-space-modal');
     }
+
     function openEditSpaceModal() {
       if (!activeSpace) return;
       document.getElementById('edit-space-name').value = activeSpace.name;
       document.getElementById('edit-space-headline').value = activeSpace.headline || '';
       openModal('edit-space-modal');
     }
+
     function openManualReviewModal() {
+      if (userPlan !== 'pro' && reviews.length >= FREE_MAX_REVIEWS) {
+        openUpgradeModal("You've reached the 15-review Free limit on this Space. Upgrade once ($19) for unlimited reviews.");
+        return;
+      }
       document.getElementById('manual-review-form').reset();
+      setManualRating(5.0);
       openModal('manual-review-modal');
     }
+
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
-        ['create-space-modal', 'edit-space-modal', 'manual-review-modal'].forEach(closeModal);
+        ['create-space-modal', 'edit-space-modal', 'manual-review-modal', 'upgrade-modal'].forEach(closeModal);
       }
     });
 
-    // 4. Auth Guard & Init
+    // 5. Auth Guard & Load Plan + Spaces
     (async () => {
       if (typeof SUPABASE_URL === 'undefined' || SUPABASE_URL.includes("YAHAN_APNA")) {
         alert("Supabase keys missing in config.js");
@@ -569,15 +766,48 @@
       }
       currentUser = session.user;
       document.getElementById('user-email-badge').textContent = currentUser.email;
+
+      await loadUserPlan();
       await loadSpaces();
     })();
+
+    async function loadUserPlan() {
+      const { data } = await supabaseClient
+        .from('profiles')
+        .select('plan')
+        .eq('id', currentUser.id)
+        .maybeSingle();
+
+      userPlan = (data && data.plan === 'pro') ? 'pro' : 'free';
+      updatePlanUI();
+    }
+
+    function updatePlanUI() {
+      const pill = document.getElementById('plan-pill');
+      const upBtn = document.getElementById('upgrade-nav-btn');
+      const banner = document.getElementById('free-banner');
+      const brandTag = document.getElementById('branding-pro-tag');
+
+      if (userPlan === 'pro') {
+        pill.textContent = "PRO";
+        pill.className = "font-mono-code text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-md outcome-pill font-semibold shrink-0";
+        upBtn.classList.add('hidden');
+        banner.classList.add('hidden');
+        brandTag.textContent = "Unlocked";
+        brandTag.className = "ml-1.5 font-mono-code text-[10px] uppercase px-1.5 py-0.5 rounded outcome-pill";
+      } else {
+        pill.textContent = "Free";
+        upBtn.classList.remove('hidden');
+        banner.classList.remove('hidden');
+      }
+    }
 
     async function logout() {
       await supabaseClient.auth.signOut();
       window.location.href = "index.html";
     }
 
-    // 5. Load Spaces
+    // 6. Load & Manage Spaces
     async function loadSpaces(preferId = null) {
       const { data, error } = await supabaseClient
         .from('spaces')
@@ -613,8 +843,33 @@
     async function selectSpace(spaceId) {
       activeSpace = spaces.find(s => s.id === spaceId);
       if (!activeSpace) return;
+      document.getElementById('branding-switch').classList.toggle('on', Boolean(activeSpace.hide_branding && userPlan === 'pro'));
       updateLinksUI();
       await loadReviews();
+    }
+
+    async function toggleHideBranding() {
+      if (!activeSpace) return;
+      if (userPlan !== 'pro') {
+        openUpgradeModal("Removing the 'Powered by RoxNuma' badge is included in the $19 Lifetime Pass.");
+        return;
+      }
+      const nextVal = !activeSpace.hide_branding;
+      activeSpace.hide_branding = nextVal;
+      document.getElementById('branding-switch').classList.toggle('on', nextVal);
+
+      const { error } = await supabaseClient
+        .from('spaces')
+        .update({ hide_branding: nextVal })
+        .eq('id', activeSpace.id);
+
+      if (error) {
+        showToast("Could not update branding setting");
+        activeSpace.hide_branding = !nextVal;
+        document.getElementById('branding-switch').classList.toggle('on', !nextVal);
+        return;
+      }
+      showToast(nextVal ? "RoxNuma branding hidden on your wall!" : "RoxNuma branding shown");
     }
 
     function getBaseOrigin() {
@@ -642,22 +897,17 @@
     }
 
     function copyCollectLink() {
-      const url = document.getElementById('collect-url-display').textContent;
-      navigator.clipboard.writeText(url).then(() => showToast("Collection link copied!"));
+      navigator.clipboard.writeText(document.getElementById('collect-url-display').textContent).then(() => showToast("Collection link copied!"));
     }
-
     function copyClientMessage() {
       const url = document.getElementById('collect-url-display').textContent;
       const msg = `Hey! Really enjoyed working with you. If you have 10 seconds, could you drop a quick review for ${activeSpace.name} here? Just tap a couple tags—super fast:\n${url}`;
       navigator.clipboard.writeText(msg).then(() => showToast("Ready-to-send client message copied!"));
     }
-
     function copyEmbedCode() {
-      const code = document.getElementById('embed-code-display').textContent;
-      navigator.clipboard.writeText(code).then(() => showToast("1-line embed code copied!"));
+      navigator.clipboard.writeText(document.getElementById('embed-code-display').textContent).then(() => showToast("1-line embed code copied!"));
     }
 
-    // 6. Auto-Slug & Create Space
     function autoSlug(val) {
       const slug = val.toLowerCase().trim()
         .replace(/[^a-z0-9\s-]/g, '')
@@ -701,7 +951,6 @@
       await loadSpaces(data.id);
     });
 
-    // Edit Space
     document.getElementById('edit-space-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       const name = document.getElementById('edit-space-name').value.trim();
@@ -762,10 +1011,14 @@
     function updateStats() {
       const total = reviews.length;
       const live = reviews.filter(r => r.is_approved).length;
-      const avg = total ? (reviews.reduce((sum, r) => sum + r.rating, 0) / total).toFixed(1) + '★' : '—';
+      const avg = total ? (reviews.reduce((sum, r) => sum + Number(r.rating), 0) / total).toFixed(1) + '★' : '—';
       document.getElementById('stat-total').textContent = total;
       document.getElementById('stat-live').textContent = live;
       document.getElementById('stat-avg').textContent = avg;
+
+      if (userPlan !== 'pro') {
+        document.getElementById('free-banner-text').textContent = `Starter Free Plan: ${spaces.length}/${FREE_MAX_SPACES} Space · ${total}/${FREE_MAX_REVIEWS} reviews used.`;
+      }
     }
 
     function setFilter(f) {
@@ -800,7 +1053,8 @@
 
       list.innerHTML = filtered.map(r => {
         const initials = (r.client_name || '?').split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
-        const stars = '★'.repeat(r.rating) + '☆'.repeat(5 - r.rating);
+        const starsSvg = renderDecimalStars(r.rating, 'w-3.5 h-3.5');
+        const ratingNum = formatRating(r.rating);
         const chipsHtml = (r.selected_chips && r.selected_chips.length)
           ? `<div class="mt-3 flex flex-wrap gap-1.5">${r.selected_chips.map(c => `<span class="text-[11px] px-2 py-0.5 rounded-md surface-card text-ink-2">${escapeHtml(c)}</span>`).join('')}</div>`
           : '';
@@ -812,7 +1066,10 @@
           <article class="surface-subtle rounded-2xl p-4 sm:p-5 transition-opacity ${r.is_approved ? '' : 'opacity-65'}">
             <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
               <div class="flex flex-wrap items-center gap-2">
-                <span class="text-amber-500 text-xs tracking-wider">${stars}</span>
+                <div class="flex items-center gap-1">
+                  <div class="flex items-center gap-0.5">${starsSvg}</div>
+                  <span class="font-mono-code text-[11px] font-semibold text-ink-2 ml-0.5">${ratingNum}</span>
+                </div>
                 ${r.result_badge ? `<span class="outcome-pill text-[11px] font-semibold px-2.5 py-0.5 rounded-md">✓ ${escapeHtml(r.result_badge)}</span>` : ''}
               </div>
               <button type="button" onclick="toggleApprove('${r.id}', ${!r.is_approved})" class="flex items-center gap-2 text-xs font-medium text-ink-2">
@@ -876,7 +1133,14 @@
       showToast("Review deleted");
     }
 
-    // 8. Manual Review Import
+    function normalizeUrl(raw) {
+      const val = (raw || '').trim();
+      if (!val) return null;
+      if (/^https?:\/\//i.test(val)) return val;
+      return 'https://' + val;
+    }
+
+    // 8. Manual Review Import (Supports 1.0 - 5.0 decimals)
     document.getElementById('manual-review-form').addEventListener('submit', async (e) => {
       e.preventDefault();
       if (!activeSpace) return;
@@ -884,13 +1148,16 @@
       btn.disabled = true;
       btn.textContent = "Adding...";
 
+      const rawRating = parseFloat(document.getElementById('mr-rating-num').value);
+      const cleanRating = Math.max(1.0, Math.min(5.0, Math.round((isNaN(rawRating) ? 5.0 : rawRating) * 10) / 10));
+
       const payload = {
         space_id: activeSpace.id,
         client_name: document.getElementById('mr-name').value.trim(),
         client_role: document.getElementById('mr-role').value.trim() || null,
         result_badge: document.getElementById('mr-badge').value.trim() || null,
-        rating: Number(document.getElementById('mr-rating').value),
-        client_social_url: document.getElementById('mr-social').value.trim() || null,
+        rating: cleanRating,
+        client_social_url: normalizeUrl(document.getElementById('mr-social').value),
         review_text: document.getElementById('mr-text').value.trim(),
         is_approved: true
       };
@@ -904,7 +1171,7 @@
         return;
       }
       closeModal('manual-review-modal');
-      showToast("Review added to your wall!");
+      showToast(`Added ${cleanRating.toFixed(1)}★ review to your wall!`);
       await loadReviews();
     });
 
@@ -919,4 +1186,4 @@
     }
   </script>
 </body>
-  </html>
+        </html>
