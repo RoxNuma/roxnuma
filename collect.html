@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Leave a Review — RoxNuma</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
+
+  <style>
+    :root {
+      --bg: #F6F3EC;
+      --bg-elevated: #FFFFFF;
+      --bg-subtle: #EDE9DF;
+      --ink: #141311;
+      --ink-2: #57534C;
+      --ink-3: #8C867B;
+      --border: rgba(20, 19, 17, 0.09);
+      --border-strong: rgba(20, 19, 17, 0.18);
+      --accent: #141311;
+      --accent-ink: #F6F3EC;
+      --badge-bg: rgba(16, 128, 92, 0.09);
+      --badge-ink: #0E6B4D;
+      --badge-border: rgba(16, 128, 92, 0.22);
+      --shadow-card: 0 1px 2px rgba(20, 19, 17, 0.04), 0 16px 40px -16px rgba(20, 19, 17, 0.1);
+    }
+
+    [data-theme="dark"] {
+      --bg: #0B0B0D;
+      --bg-elevated: #141418;
+      --bg-subtle: #1C1C22;
+      --ink: #F5F4F0;
+      --ink-2: #A1A1AA;
+      --ink-3: #686873;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.18);
+      --accent: #F5F4F0;
+      --accent-ink: #0B0B0D;
+      --badge-bg: rgba(52, 211, 153, 0.1);
+      --badge-ink: #6EE7B7;
+      --badge-border: rgba(52, 211, 153, 0.22);
+      --shadow-card: 0 0 0 1px rgba(255,255,255,0.03), 0 20px 50px -16px rgba(0, 0, 0, 0.75);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html, body {
+      width: 100%;
+      max-width: 100%;
+      margin: 0;
+      overflow-x: clip;
+      overscroll-behavior-x: none;
+      touch-action: pan-y;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg);
+      color: var(--ink);
+      transition: background-color 0.3s ease, color 0.3s ease;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .font-serif-accent { font-family: 'Instrument Serif', Georgia, serif; font-weight: 400; }
+    .font-mono-code { font-family: 'JetBrains Mono', monospace; }
+
+    .grain-overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 50;
+      opacity: 0.025;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+
+    .surface-card {
+      background-color: var(--bg-elevated);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-card);
+    }
+    .surface-subtle {
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border);
+    }
+    .text-ink-2 { color: var(--ink-2); }
+    .text-ink-3 { color: var(--ink-3); }
+    .border-hairline { border-color: var(--border); }
+
+    .btn-primary {
+      background-color: var(--accent);
+      color: var(--accent-ink);
+      transition: transform 0.16s ease, opacity 0.2s ease;
+    }
+    .btn-primary:hover { opacity: 0.92; }
+    .btn-primary:active { transform: scale(0.985); }
+
+    .outcome-pill {
+      background-color: var(--badge-bg);
+      color: var(--badge-ink);
+      border: 1px solid var(--badge-border);
+    }
+
+    .praise-chip {
+      background-color: var(--bg-subtle);
+      color: var(--ink-2);
+      border: 1px solid var(--border);
+      transition: all 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .praise-chip:hover {
+      color: var(--ink);
+      border-color: var(--border-strong);
+    }
+    .praise-chip.active {
+      background-color: var(--accent);
+      color: var(--accent-ink);
+      border-color: var(--accent);
+      transform: translateY(-1px);
+    }
+
+    .field-input {
+      width: 100%;
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border);
+      color: var(--ink);
+      border-radius: 12px;
+      padding: 11px 14px;
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.2s ease, background-color 0.2s ease;
+    }
+    .field-input:focus {
+      border-color: var(--ink-3);
+      background-color: var(--bg-elevated);
+    }
+
+    .star-btn {
+      transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+    .star-btn:active { transform: scale(0.85); }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .fade-up { animation: fadeUp 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+  </style>
+</head>
+<body class="min-h-screen relative flex flex-col justify-between">
+  <div class="grain-overlay" aria-hidden="true"></div>
+
+  <!-- Top Utility Bar -->
+  <div class="max-w-xl w-full mx-auto px-4 pt-5 flex items-center justify-between">
+    <a href="index.html" class="flex items-center gap-2 opacity-80 hover:opacity-100 transition">
+      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none">
+        <rect x="2" y="2" width="9" height="9" rx="2.5" fill="currentColor"/>
+        <rect x="13" y="2" width="9" height="9" rx="4.5" fill="currentColor" opacity="0.35"/>
+        <rect x="2" y="13" width="9" height="9" rx="2.5" fill="currentColor" opacity="0.35"/>
+        <rect x="13" y="13" width="9" height="9" rx="2.5" fill="currentColor"/>
+      </svg>
+      <span class="font-semibold text-xs tracking-tight">RoxNuma</span>
+    </a>
+
+    <button type="button" onclick="toggleTheme()" aria-label="Toggle theme" class="w-8 h-8 rounded-xl flex items-center justify-center surface-card hover:opacity-80 transition">
+      <svg id="icon-moon" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      <svg id="icon-sun" class="w-3.5 h-3.5 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+    </button>
+  </div>
+
+  <!-- Main Content -->
+  <main class="max-w-xl w-full mx-auto px-4 py-6 sm:py-10 flex-1 flex items-center">
+
+    <!-- Loading -->
+    <div id="loading-state" class="w-full py-20 text-center">
+      <div class="w-7 h-7 border-2 border-current border-t-transparent rounded-full animate-spin mx-auto opacity-60"></div>
+      <p class="mt-3 text-xs text-ink-3">Loading review form...</p>
+    </div>
+
+    <!-- Not Found -->
+    <div id="not-found-state" class="hidden w-full surface-card rounded-3xl p-8 text-center fade-up">
+      <h1 class="text-2xl font-semibold tracking-tight">Review link not found</h1>
+      <p class="mt-2 text-sm text-ink-2">This review space doesn't exist or the link may be incomplete.</p>
+      <a href="index.html" class="btn-primary inline-block mt-6 px-6 py-3 rounded-xl text-sm font-medium">Go to RoxNuma</a>
+    </div>
+
+    <!-- Review Form Card -->
+    <section id="form-state" class="hidden w-full surface-card rounded-3xl p-6 sm:p-8 fade-up">
+      <div class="text-center pb-6 border-b border-hairline">
+        <div id="space-avatar" class="w-12 h-12 rounded-2xl surface-subtle font-semibold text-base flex items-center justify-center mx-auto mb-3.5"></div>
+        <p id="space-name" class="font-mono-code text-[11px] uppercase tracking-wider text-ink-3"></p>
+        <h1 id="space-headline" class="mt-1.5 text-2xl sm:text-[28px] font-semibold tracking-tight leading-snug"></h1>
+      </div>
+
+      <form id="review-form" class="mt-6 space-y-6">
+
+        <!-- 1. Star Rating -->
+        <div>
+          <label class="block text-xs font-medium text-ink-2 mb-2.5">1. Your overall rating</label>
+          <div id="star-row" class="flex items-center gap-2">
+            <button type="button" data-star="1" class="star-btn text-amber-500 p-1" aria-label="1 star"><svg class="w-8 h-8 fill-current" viewBox="0 0 20 20"><path d="M10 15l-5.878 3.09 1.123-6.545L.489 6.91l6.572-.955L10 0l2.939 5.955 6.572.955-4.756 4.635 1.123 6.545z"/></svg></button>
+            <button type="button" data-star="2" class="star-btn text-amber-500 p-1" aria-label="2 stars"><svg class="w-8 h-8 fill-current" viewBox="0 0 20 20"><path d="M10 15l-5.878 3.09 1.123-6.545L.489 6.91l6.572-.955L10 0l2.939 5.955 6.572.955-4.756 4.635 1.123 6.545z"/></svg></button>
+            <button type="button" data-star="3" class="star-btn text-amber-500 p-1" aria-label="3 stars"><svg class="w-8 h-8 fill-current" viewBox="0 0 20 20"><path d="M10 15l-5.878 3.09 1.123-6.545L.489 6.91l6.572-.955L10 0l2.939 5.955 6.572.955-4.756 4.635 1.123 6.545z"/></svg></button>
+            <button type="button" data-star="4" class="star-btn text-amber-500 p-1" aria-label="4 stars"><svg class="w-8 h-8 fill-current" viewBox="0 0 20 20"><path d="M10 15l-5.878 3.09 1.123-6.545L.489 6.91l6.572-.955L10 0l2.939 5.955 6.572.955-4.756 4.635 1.123 6.545z"/></svg></button>
+            <button type="button" data-star="5" class="star-btn text-amber-500 p-1" aria-label="5 stars"><svg class="w-8 h-8 fill-current" viewBox="0 0 20 20"><path d="M10 15l-5.878 3.09 1.123-6.545L.489 6.91l6.572-.955L10 0l2.939 5.955 6.572.955-4.756 4.635 1.123 6.545z"/></svg></button>
+            <span id="rating-label" class="ml-2 text-xs font-medium text-ink-3">Loved it!</span>
+          </div>
+        </div>
+
+        <!-- 2. USP #1: 10-Second Quick-Tap Praise Chips -->
+        <div>
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <label class="text-xs font-medium text-ink-2">2. Tap what stood out <span class="text-ink-3 font-normal">(auto-drafts your review)</span></label>
+          </div>
+          <div id="chips-container" class="flex flex-wrap gap-2">
+            <button type="button" data-label="Fast delivery" data-sentence="Delivered ahead of schedule without cutting corners." class="praise-chip text-xs font-medium px-3 py-2 rounded-xl">Fast delivery</button>
+            <button type="button" data-label="Clear communication" data-sentence="Communication was clear, responsive, and easy throughout." class="praise-chip text-xs font-medium px-3 py-2 rounded-xl">Clear communication</button>
+            <button type="button" data-label="Top quality" data-sentence="The attention to detail and final quality exceeded expectations." class="praise-chip text-xs font-medium px-3 py-2 rounded-xl">Top quality</button>
+            <button type="button" data-label="Real results" data-sentence="We saw measurable results right after going live." class="praise-chip text-xs font-medium px-3 py-2 rounded-xl">Real results</button>
+            <button type="button" data-label="Zero friction" data-sentence="Super smooth process from start to finish." class="praise-chip text-xs font-medium px-3 py-2 rounded-xl">Zero friction</button>
+            <button type="button" data-label="Would hire again" data-sentence="Would happily recommend and work together again." class="praise-chip text-xs font-medium px-3 py-2 rounded-xl">Would hire again</button>
+          </div>
+        </div>
+
+        <!-- 3. Review Text (Editable) -->
+        <div>
+          <label for="review-text" class="block text-xs font-medium text-ink-2 mb-1.5">3. Your review *</label>
+          <textarea id="review-text" rows="3" required placeholder="Tap any tags above to draft instantly, or write in your own words..." class="field-input resize-none leading-relaxed"></textarea>
+        </div>
+
+        <!-- 4. USP #2: Outcome / Result Badge -->
+        <div class="surface-subtle rounded-2xl p-4 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <label for="result-badge" class="text-xs font-semibold">Highlight a real result <span class="font-normal text-ink-3">(optional)</span></label>
+            <span class="outcome-pill text-[10px] font-semibold px-2 py-0.5 rounded-md">Verified tag</span>
+          </div>
+          <input id="result-badge" type="text" maxlength="32" placeholder="e.g. +35% Sales, Shipped in 5 days, Saved 10 hrs/wk" class="field-input" style="background-color: var(--bg-elevated);" />
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" onclick="fillBadge('Shipped ahead of deadline')" class="text-[11px] text-ink-2 hover:opacity-75 px-2 py-0.5 rounded-md border border-hairline">Shipped ahead of deadline</button>
+            <button type="button" onclick="fillBadge('+30% Conversions')" class="text-[11px] text-ink-2 hover:opacity-75 px-2 py-0.5 rounded-md border border-hairline">+30% Conversions</button>
+            <button type="button" onclick="fillBadge('Saved 10+ hrs/wk')" class="text-[11px] text-ink-2 hover:opacity-75 px-2 py-0.5 rounded-md border border-hairline">Saved 10+ hrs/wk</button>
+          </div>
+        </div>
+
+        <!-- 5. Client Details + Photo + Verified Profile Link -->
+        <div class="space-y-3.5 pt-2 border-t border-hairline">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="client-name" class="block text-xs font-medium text-ink-2 mb-1.5">Your name *</label>
+              <input id="client-name" type="text" required placeholder="Jordan Lee" class="field-input" />
+            </div>
+            <div>
+              <label for="client-role" class="block text-xs font-medium text-ink-2 mb-1.5">Title &amp; Company</label>
+              <input id="client-role" type="text" placeholder="Founder, North Studio" class="field-input" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
+            <div>
+              <label for="client-social" class="block text-xs font-medium text-ink-2 mb-1.5">LinkedIn, X, or Website <span class="text-ink-3 font-normal">(optional)</span></label>
+              <input id="client-social" type="text" placeholder="linkedin.com/in/you" class="field-input" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-medium text-ink-2 mb-1.5">Your photo <span class="text-ink-3 font-normal">(optional)</span></label>
+              <div class="flex items-center gap-3">
+                <div id="photo-preview" class="w-10 h-10 rounded-full surface-subtle border border-hairline flex items-center justify-center text-xs text-ink-3 overflow-hidden shrink-0">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                </div>
+                <label class="cursor-pointer text-xs font-medium px-3.5 py-2.5 rounded-xl surface-subtle hover:opacity-80 transition">
+                  <span id="photo-btn-text">Upload photo</span>
+                  <input id="photo-input" type="file" accept="image/*" class="hidden" onchange="handlePhotoUpload(event)" />
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="form-error" class="hidden text-xs p-3 rounded-xl bg-red-500/10 text-red-500 border border-red-500/20"></div>
+
+        <button id="submit-btn" type="submit" class="btn-primary w-full py-3.5 rounded-xl text-sm font-semibold">
+          Submit Review →
+        </button>
+      </form>
+    </section>
+
+    <!-- Success State -->
+    <section id="success-state" class="hidden w-full surface-card rounded-3xl p-7 sm:p-9 text-center fade-up">
+      <div class="w-12 h-12 rounded-full outcome-pill flex items-center justify-center mx-auto mb-4">
+        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
+      </div>
+      <h2 class="text-2xl sm:text-3xl font-semibold tracking-tight">
+        Thank you, <span id="thanks-name" class="font-serif-accent italic font-normal"></span>!
+      </h2>
+      <p class="mt-2 text-sm text-ink-2">Your review has been shared with <strong id="thanks-space"></strong>.</p>
+
+      <!-- Live Preview of What They Just Submitted -->
+      <div id="submitted-card-preview" class="mt-6 text-left surface-subtle rounded-2xl p-5"></div>
+
+      <div class="mt-7 pt-5 border-t border-hairline">
+        <p class="text-xs text-ink-3 mb-2.5">Want a 10-second review wall for your own business?</p>
+        <a href="index.html" class="btn-primary inline-block text-xs font-medium px-5 py-2.5 rounded-xl">
+          Create yours free on RoxNuma →
+        </a>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Subtle Footer -->
+  <footer class="py-5 text-center text-[11px] text-ink-3">
+    Powered by <a href="index.html" class="font-semibold hover:underline" style="color: var(--ink);">RoxNuma</a>
+  </footer>
+
+  <script>
+    let spaceData = null;
+    let selectedRating = 5;
+    let compressedPhotoDataUrl = null;
+    let activeChipLabels = [];
+    let autoDraftedSentences = [];
+
+    // 1. Theme Sync
+    function applyTheme(theme) {
+      document.documentElement.setAttribute('data-theme', theme);
+      localStorage.setItem('roxnuma_theme', theme);
+      document.getElementById('icon-moon').classList.toggle('hidden', theme === 'dark');
+      document.getElementById('icon-sun').classList.toggle('hidden', theme === 'light');
+    }
+    function toggleTheme() {
+      applyTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+    }
+    const savedTheme = localStorage.getItem('roxnuma_theme');
+    if (savedTheme) applyTheme(savedTheme);
+
+    // 2. Load Space by URL Slug (?space=...)
+    (async () => {
+      const params = new URLSearchParams(window.location.search);
+      const slug = (params.get('space') || '').trim().toLowerCase();
+
+      if (!slug || typeof SUPABASE_URL === 'undefined' || SUPABASE_URL.includes("YAHAN_APNA")) {
+        showNotFound();
+        return;
+      }
+
+      const { data, error } = await supabaseClient
+        .from('spaces')
+        .select('*')
+        .eq('slug', slug)
+        .maybeSingle();
+
+      document.getElementById('loading-state').classList.add('hidden');
+
+      if (error || !data) {
+        showNotFound();
+        return;
+      }
+
+      spaceData = data;
+      document.title = `Review ${data.name} — RoxNuma`;
+      const initials = data.name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
+      document.getElementById('space-avatar').textContent = initials;
+      document.getElementById('space-name').textContent = data.name;
+      document.getElementById('space-headline').textContent = data.headline || `How was working with ${data.name}?`;
+      document.getElementById('form-state').classList.remove('hidden');
+    })();
+
+    function showNotFound() {
+      document.getElementById('loading-state').classList.add('hidden');
+      document.getElementById('not-found-state').classList.remove('hidden');
+    }
+
+    // 3. Star Picker
+    const ratingLabels = { 1: "Needs work", 2: "Could be better", 3: "Good experience", 4: "Great work!", 5: "Loved it!" };
+    const starBtns = document.querySelectorAll('#star-row .star-btn');
+
+    function setStars(val) {
+      selectedRating = val;
+      starBtns.forEach((btn, i) => {
+        btn.style.opacity = i < val ? '1' : '0.22';
+      });
+      document.getElementById('rating-label').textContent = ratingLabels[val];
+    }
+    starBtns.forEach(btn => btn.addEventListener('click', () => setStars(Number(btn.dataset.star))));
+    setStars(5);
+
+    // 4. Quick-Tap Praise Chips -> Smart Auto-Draft
+    const reviewTextarea = document.getElementById('review-text');
+    document.querySelectorAll('.praise-chip').forEach(chip => {
+      chip.addEventListener('click', () => {
+        const label = chip.dataset.label;
+        const sentence = chip.dataset.sentence;
+        const isActive = chip.classList.toggle('active');
+
+        let currentText = reviewTextarea.value.trim();
+
+        if (isActive) {
+          if (!activeChipLabels.includes(label)) activeChipLabels.push(label);
+          if (!currentText.includes(sentence)) {
+            reviewTextarea.value = currentText ? `${currentText} ${sentence}` : sentence;
+          }
+        } else {
+          activeChipLabels = activeChipLabels.filter(l => l !== label);
+          reviewTextarea.value = currentText
+            .replace(sentence, '')
+            .replace(/\s{2,}/g, ' ')
+            .trim();
+        }
+      });
+    });
+
+    function fillBadge(text) {
+      document.getElementById('result-badge').value = text;
+    }
+
+    // 5. Client Photo Compression (Zero external storage needed — ~10KB clean avatar)
+    function handlePhotoUpload(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          const size = 160;
+          const canvas = document.createElement('canvas');
+          canvas.width = size;
+          canvas.height = size;
+          const ctx = canvas.getContext('2d');
+
+          // Center square crop
+          const minSide = Math.min(img.width, img.height);
+          const sx = (img.width - minSide) / 2;
+          const sy = (img.height - minSide) / 2;
+          ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+
+          compressedPhotoDataUrl = canvas.toDataURL('image/jpeg', 0.78);
+          document.getElementById('photo-preview').innerHTML = `<img src="${compressedPhotoDataUrl}" alt="Preview" class="w-full h-full object-cover" />`;
+          document.getElementById('photo-btn-text').textContent = "Change photo";
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // 6. Normalize Social URL
+    function normalizeUrl(raw) {
+      const val = (raw || '').trim();
+      if (!val) return null;
+      if (/^https?:\/\//i.test(val)) return val;
+      return 'https://' + val;
+    }
+
+    // 7. Submit Review to Supabase
+    document.getElementById('review-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!spaceData) return;
+
+      const errBox = document.getElementById('form-error');
+      const btn = document.getElementById('submit-btn');
+      errBox.classList.add('hidden');
+
+      const reviewText = reviewTextarea.value.trim();
+      const clientName = document.getElementById('client-name').value.trim();
+
+      if (!reviewText || !clientName) {
+        errBox.textContent = "Please add your review text and your name.";
+        errBox.classList.remove('hidden');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = "Submitting...";
+
+      const payload = {
+        space_id: spaceData.id,
+        client_name: clientName,
+        client_role: document.getElementById('client-role').value.trim() || null,
+        client_photo_url: compressedPhotoDataUrl || null,
+        client_social_url: normalizeUrl(document.getElementById('client-social').value),
+        result_badge: document.getElementById('result-badge').value.trim() || null,
+        rating: selectedRating,
+        selected_chips: activeChipLabels,
+        review_text: reviewText,
+        is_approved: true
+      };
+
+      const { error } = await supabaseClient.from('reviews').insert([payload]);
+
+      if (error) {
+        btn.disabled = false;
+        btn.textContent = "Submit Review →";
+        errBox.textContent = "Could not submit right now: " + error.message;
+        errBox.classList.remove('hidden');
+        return;
+      }
+
+      // Show Thank You + Live Card Preview
+      document.getElementById('form-state').classList.add('hidden');
+      document.getElementById('thanks-name').textContent = clientName.split(' ')[0];
+      document.getElementById('thanks-space').textContent = spaceData.name;
+
+      const stars = '★'.repeat(payload.rating) + '☆'.repeat(5 - payload.rating);
+      const initials = clientName.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
+      const avatar = payload.client_photo_url
+        ? `<img src="${payload.client_photo_url}" class="w-9 h-9 rounded-full object-cover shrink-0" />`
+        : `<div class="w-9 h-9 rounded-full surface-card text-xs font-semibold flex items-center justify-center shrink-0">${escapeHtml(initials)}</div>`;
+
+      document.getElementById('submitted-card-preview').innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          ${payload.result_badge ? `<span class="outcome-pill text-xs font-semibold px-2.5 py-0.5 rounded-md">✓ ${escapeHtml(payload.result_badge)}</span>` : '<span></span>'}
+          <span class="text-amber-500 text-xs tracking-wider">${stars}</span>
+        </div>
+        <p class="text-sm leading-relaxed">"${escapeHtml(payload.review_text)}"</p>
+        <div class="mt-4 pt-3.5 border-t border-hairline flex items-center gap-2.5">
+          ${avatar}
+          <div>
+            <p class="text-xs font-semibold">${escapeHtml(payload.client_name)}</p>
+            <p class="text-[11px] text-ink-3">${escapeHtml(payload.client_role || 'Verified Client')}</p>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('success-state').classList.remove('hidden');
+    });
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+  </script>
+</body>
+</html>
