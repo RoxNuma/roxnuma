@@ -128,6 +128,17 @@
       border: 1px solid var(--badge-border);
     }
 
+    /* Responsive Upgrade Nav Button: hidden on small mobile screens to prevent header overlap */
+    .desktop-upgrade-btn {
+      display: none;
+    }
+    @media (min-width: 640px) {
+      .desktop-upgrade-btn.is-visible {
+        display: inline-flex;
+        align-items: center;
+      }
+    }
+
     .approve-switch {
       width: 38px;
       height: 22px;
@@ -235,12 +246,13 @@
 <body class="min-h-screen relative">
   <div class="grain-overlay" aria-hidden="true"></div>
 
-  <!-- Top Navigation -->
+  <!-- Top Navigation (Zero Overlap on Mobile & Desktop) -->
   <header class="sticky top-0 z-40 glass-nav">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2">
-      <div class="flex items-center gap-2.5 min-w-0">
+    <div class="max-w-6xl mx-auto px-3.5 sm:px-6 h-15 sm:h-16 py-2.5 flex items-center justify-between gap-2">
+      <!-- Left: Brand + Plan Pill -->
+      <div class="flex items-center gap-2 min-w-0">
         <a href="index.html" class="flex items-center gap-2 shrink-0">
-          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none">
+          <svg class="w-5 h-5 shrink-0" viewBox="0 0 24 24" fill="none">
             <rect x="2" y="2" width="9" height="9" rx="2.5" fill="currentColor"/>
             <rect x="13" y="2" width="9" height="9" rx="4.5" fill="currentColor" opacity="0.35"/>
             <rect x="2" y="13" width="9" height="9" rx="2.5" fill="currentColor" opacity="0.35"/>
@@ -248,26 +260,32 @@
           </svg>
           <span class="font-semibold text-[15px] tracking-tight">RoxNuma</span>
         </a>
-        <span id="plan-pill" class="font-mono-code text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-md surface-subtle text-ink-2 shrink-0">Free</span>
-        <span id="user-email-badge" class="text-xs text-ink-3 truncate hidden md:inline max-w-[190px]">Loading...</span>
+        <button id="plan-pill" type="button" onclick="if(userPlan !== 'pro') openUpgradeModal()" class="font-mono-code text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-md surface-subtle text-ink-2 shrink-0 hover:opacity-80 transition">
+          Free
+        </button>
+        <span id="user-email-badge" class="text-xs text-ink-3 truncate hidden lg:inline max-w-[190px]">Loading...</span>
       </div>
 
+      <!-- Right: Clean Action Cluster -->
       <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-        <button id="upgrade-nav-btn" onclick="openUpgradeModal()" class="hidden outcome-pill text-xs font-semibold px-3 py-2 rounded-xl whitespace-nowrap hover:opacity-85 transition">
+        <!-- Upgrade button: Desktop/Tablet only (Mobile uses Free pill + upgrade card/banner) -->
+        <button id="upgrade-nav-btn" type="button" onclick="openUpgradeModal()" class="desktop-upgrade-btn outcome-pill text-xs font-semibold px-3 py-2 rounded-xl whitespace-nowrap hover:opacity-85 transition">
           Upgrade $19
         </button>
 
-        <button onclick="handleNewSpaceClick()" class="btn-primary text-xs font-medium px-3 py-2 rounded-xl whitespace-nowrap">
-          + New Space
+        <button type="button" onclick="handleNewSpaceClick()" class="btn-primary text-xs font-medium px-3 py-2 rounded-xl whitespace-nowrap">
+          + <span class="hidden sm:inline">New </span>Space
         </button>
 
-        <button type="button" onclick="toggleTheme()" aria-label="Toggle theme" class="w-9 h-9 rounded-xl flex items-center justify-center surface-subtle hover:opacity-80 transition">
+        <button type="button" onclick="toggleTheme()" aria-label="Toggle theme" class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center surface-subtle hover:opacity-80 transition shrink-0">
           <svg id="icon-moon" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
           <svg id="icon-sun" class="w-4 h-4 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
         </button>
 
-        <button onclick="logout()" class="btn-secondary text-xs font-medium px-2.5 sm:px-3 py-2 rounded-xl whitespace-nowrap">
-          Sign out
+        <!-- Sign out: Icon on mobile, text on desktop -->
+        <button type="button" onclick="logout()" aria-label="Sign out" title="Sign out" class="btn-secondary w-8 h-8 sm:w-auto sm:h-9 sm:px-3 rounded-xl flex items-center justify-center gap-1.5 text-xs font-medium whitespace-nowrap shrink-0">
+          <svg class="w-3.5 h-3.5 sm:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          <span class="hidden sm:inline">Sign out</span>
         </button>
       </div>
     </div>
@@ -283,7 +301,7 @@
     </div>
 
     <!-- Empty State -->
-    <section id="empty-state" class="hidden max-w-lg mx-auto py-12 text-center">
+    <section id="empty-state" class="hidden max-w-lg mx-auto py-10 sm:py-12 text-center space-y-4">
       <div class="surface-card rounded-3xl p-8 sm:p-10">
         <div class="w-12 h-12 rounded-2xl surface-subtle flex items-center justify-center mx-auto mb-5">
           <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
@@ -296,6 +314,14 @@
         </p>
         <button onclick="openCreateSpaceModal()" class="btn-primary mt-7 w-full py-3.5 rounded-xl text-sm font-medium">
           Create Space in 10 seconds →
+        </button>
+      </div>
+
+      <!-- Subtle Mobile-Friendly Upgrade Strip for Free Users -->
+      <div id="empty-upgrade-strip" class="hidden surface-card rounded-2xl px-4 py-3 flex items-center justify-between gap-3 text-left">
+        <span class="text-xs text-ink-2">Want unlimited spaces &amp; no branding?</span>
+        <button onclick="openUpgradeModal()" class="outcome-pill text-xs font-semibold px-3 py-1.5 rounded-xl whitespace-nowrap shrink-0">
+          Lifetime $19
         </button>
       </div>
     </section>
@@ -616,7 +642,6 @@
   <script>
     const FREE_MAX_SPACES = 1;
     const FREE_MAX_REVIEWS = 15;
-    // Apna PayPal.me link config.js mein PAYPAL_URL se ya yahan directly set karo
     const CHECKOUT_URL = (typeof PAYPAL_URL !== 'undefined' && PAYPAL_URL)
       ? PAYPAL_URL
       : "https://paypal.me/YOUR_PAYPAL_USERNAME/19USD";
@@ -642,7 +667,7 @@
     const savedTheme = localStorage.getItem('roxnuma_theme');
     if (savedTheme) applyTheme(savedTheme);
 
-    // 2. Crisp Proportional Star SVG Renderer (supports 1.0 to 5.0 with decimals like 1.5, 4.2, 4.5)
+    // 2. Proportional Star SVG Renderer (1.0 to 5.0 decimals)
     function renderDecimalStars(ratingVal, sizeClass = 'w-3.5 h-3.5') {
       const r = Math.max(1, Math.min(5, Number(ratingVal) || 5));
       let html = '';
@@ -661,8 +686,7 @@
     }
 
     function formatRating(val) {
-      const n = Number(val);
-      return Number.isInteger(n) ? n.toFixed(1) : n.toFixed(1);
+      return Number(val).toFixed(1);
     }
 
     // 3. Manual Rating Picker Sync
@@ -700,11 +724,7 @@
     function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
 
     function openUpgradeModal(reason = null) {
-      if (reason) {
-        document.getElementById('upgrade-reason').textContent = reason;
-      } else {
-        document.getElementById('upgrade-reason').textContent = "No monthly subscriptions. Pay once and own RoxNuma Pro forever.";
-      }
+      document.getElementById('upgrade-reason').textContent = reason || "No monthly subscriptions. Pay once and own RoxNuma Pro forever.";
       document.getElementById('upgrade-email-copy').textContent = currentUser ? currentUser.email : '';
       document.getElementById('paypal-checkout-btn').href = CHECKOUT_URL;
       openModal('upgrade-modal');
@@ -786,19 +806,22 @@
       const pill = document.getElementById('plan-pill');
       const upBtn = document.getElementById('upgrade-nav-btn');
       const banner = document.getElementById('free-banner');
+      const emptyStrip = document.getElementById('empty-upgrade-strip');
       const brandTag = document.getElementById('branding-pro-tag');
 
       if (userPlan === 'pro') {
         pill.textContent = "PRO";
         pill.className = "font-mono-code text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-md outcome-pill font-semibold shrink-0";
-        upBtn.classList.add('hidden');
+        upBtn.classList.remove('is-visible');
         banner.classList.add('hidden');
+        emptyStrip.classList.add('hidden');
         brandTag.textContent = "Unlocked";
         brandTag.className = "ml-1.5 font-mono-code text-[10px] uppercase px-1.5 py-0.5 rounded outcome-pill";
       } else {
         pill.textContent = "Free";
-        upBtn.classList.remove('hidden');
+        upBtn.classList.add('is-visible');
         banner.classList.remove('hidden');
+        emptyStrip.classList.remove('hidden');
       }
     }
 
@@ -1186,4 +1209,4 @@
     }
   </script>
 </body>
-  </html>
+              </html>
